@@ -1,0 +1,2796 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Banquet Pro — The Meridian Grand</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>" />
+
+<!-- ============================================================================
+     BANQUET PRO — single-file build.
+     Everything (React, Tailwind, icons, app code) is loaded from CDNs and
+     compiled in-browser by Babel Standalone, so this one file can be opened
+     directly or hosted from GitHub Pages with zero build step.
+     For local development with hot-reload, use the multi-file Vite project
+     instead (see the accompanying repo / README).
+     ============================================================================ -->
+
+<!-- Tailwind CSS (JIT, compiled in-browser) -->
+
+<script crossorigin src="https://cdn.tailwindcss.com"></script>
+
+<!-- React + ReactDOM (production builds) -->
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+<!-- Babel Standalone: lets the browser compile the JSX below, no build step -->
+
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- Note: icons are implemented locally in this file (see the "Inline icon
+     set" section below) rather than loaded from an icon CDN, so the whole
+     page has exactly four external script dependencies: Tailwind, React,
+     ReactDOM, and Babel — all pinned/stable. -->
+
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+  }
+  .font-serif {
+    font-family: "Fraunces", Georgia, serif;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d6d3d1;
+    border-radius: 4px;
+  }
+  #root {
+    min-height: 100vh;
+  }
+  #boot-loading {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    font-family: system-ui, sans-serif;
+    color: #78716c;
+    background: #fafaf9;
+  }
+  #boot-error {
+    display: none;
+    position: fixed;
+    inset: 0;
+    padding: 32px;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    color: #b91c1c;
+    background: #fef2f2;
+    white-space: pre-wrap;
+    overflow: auto;
+  }
+</style>
+
+</head>
+<body>
+
+<div id="root">
+  <div id="boot-loading">
+    <div style="font-size: 32px;">🏛️</div>
+    <div>Loading Banquet Pro…</div>
+  </div>
+</div>
+<div id="boot-error"></div>
+
+<script>
+  // Surface any load/compile error visibly instead of a blank page — this is
+  // a plain static file with no dev server console most people will check.
+  function showBootError(title, detail) {
+    var el = document.getElementById("boot-error");
+    var loading = document.getElementById("boot-loading");
+    if (loading) loading.style.display = "none";
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = title + "\n\n" + detail;
+  }
+
+  window.addEventListener("error", function (e) {
+    // "Script error." with no useful detail almost always means the failing
+    // script came from a different origin (a CDN) and the browser is
+    // withholding specifics for security reasons — it is not itself the bug.
+    var isOpaque = !e.error && (!e.message || e.message === "Script error." || e.message === "Script error");
+    var detail;
+    if (isOpaque) {
+      detail =
+        "The browser hid the real error message (this happens for errors in " +
+        "scripts loaded from a different origin, e.g. a CDN, or sometimes " +
+        "when opening this file directly with file:// instead of via a web " +
+        "server).\n\n" +
+        "Things to check:\n" +
+        "  1. Open your browser's DevTools Console (F12 / Cmd+Opt+I) — the " +
+        "real error and line number will be there even though this page can't show it.\n" +
+        "  2. If you opened this file directly (double-clicked it / file:// " +
+        "in the address bar), try serving it instead: run `npx serve .` in " +
+        "this folder, or use GitHub Pages, then load it over http(s)://.\n" +
+        "  3. Make sure you have an internet connection — this page loads " +
+        "React, Tailwind, and Babel from CDNs on startup.";
+    } else {
+      detail = (e.error ? (e.error.stack || e.error.message) : e.message || "Unknown error") +
+        (e.filename ? "\n\nFile: " + e.filename + (e.lineno ? ":" + e.lineno + (e.colno ? ":" + e.colno : "") : "") : "");
+    }
+    showBootError("Banquet Pro failed to load:", detail);
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var reason = e.reason;
+    var detail = reason && reason.stack ? reason.stack : String(reason);
+    showBootError("Banquet Pro failed to load (unhandled promise rejection):", detail);
+  });
+
+  // If the CDN scripts silently fail to load (ad blocker, offline, CSP),
+  // React/Babel will simply be undefined — catch that specifically after
+  // giving them a moment to load, since that failure mode often does NOT
+  // fire a normal window "error" event.
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      var rootEl = document.getElementById("root");
+      var stillLoading = rootEl && document.getElementById("boot-loading");
+      if (!stillLoading) return; // app already mounted and replaced the loading state
+      var missing = [];
+      if (typeof React === "undefined") missing.push("React (unpkg.com/react@18)");
+      if (typeof ReactDOM === "undefined") missing.push("ReactDOM (unpkg.com/react-dom@18)");
+      if (typeof Babel === "undefined") missing.push("Babel Standalone (unpkg.com/@babel/standalone)");
+      if (missing.length) {
+        showBootError(
+          "Banquet Pro failed to load:",
+          "These required scripts did not load:\n  - " + missing.join("\n  - ") +
+          "\n\nThis usually means no internet connection, an ad/script blocker, " +
+          "or a Content-Security-Policy blocking unpkg.com. Try disabling " +
+          "blockers for this page, checking your connection, or hosting the " +
+          "file over https:// instead of opening it directly."
+        );
+      } else {
+        showBootError(
+          "Banquet Pro failed to load:",
+          "The required scripts loaded, but the app never mounted. Open " +
+          "DevTools Console (F12) for the specific JavaScript error — it's " +
+          "very likely a JSX/syntax issue the browser's generic error " +
+          "handler is hiding the detail of."
+        );
+      }
+    }, 2500);
+  });
+</script>
+
+<script type="text/babel" data-presets="react,env">
+
+// ----------------------------------------------------------------------------
+// React hooks, destructured from the global React object loaded via CDN in
+// <head>, standing in for the `import { useState, ... } from "react"` the
+// multi-file version uses.
+// ----------------------------------------------------------------------------
+const { useState, useMemo, useCallback, useEffect, useRef, Fragment } = React;
+
+
+// ----------------------------------------------------------------------------
+// Inline icon set — Lucide-style outline icons (ISC licensed, lucide.dev),
+// implemented directly as small React components so this file has zero
+// runtime dependency on a third-party icon CDN whose global export name
+// isn't guaranteed stable. Each icon accepts the same {size, className,
+// strokeWidth} props the app already uses.
+// ----------------------------------------------------------------------------
+function makeIcon(paths) {
+  return function Icon({ size = 20, className = "", strokeWidth = 2, ...rest }) {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        {...rest}
+      >
+        {paths}
+      </svg>
+    );
+  };
+}
+
+const LayoutDashboard = makeIcon(<><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>);
+const CalendarDays = makeIcon(<><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><line x1="8" y1="14" x2="8" y2="14" /><line x1="12" y1="14" x2="12" y2="14" /><line x1="16" y1="14" x2="16" y2="14" /></>);
+const ClipboardList = makeIcon(<><rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><line x1="9" y1="12" x2="15" y2="12" /><line x1="9" y1="16" x2="15" y2="16" /><line x1="9" y1="8" x2="10" y2="8" /></>);
+const BookOpen = makeIcon(<><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" /><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" /></>);
+const Users = makeIcon(<><circle cx="9" cy="7" r="4" /><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" /><path d="M17 11a4 4 0 0 0 0-8" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /></>);
+const DoorOpen = makeIcon(<><path d="M13 4v16" /><path d="M3 20V6a2 2 0 0 1 2-2h8v16z" /><path d="M13 8l6 2v10a2 2 0 0 1-2 2h-4" /><circle cx="9" cy="12" r="0.6" fill="currentColor" /></>);
+const UtensilsCrossed = makeIcon(<><path d="M16 2v6a2 2 0 0 0 2 2h2" /><path d="M20 2v20" /><path d="M7 2v20" /><path d="M4 2c0 4 3 4 3 8s-3 4-3 8" /><path d="M4 15h6" /></>);
+const Receipt = makeIcon(<><path d="M4 2h16v20l-3-2-3 2-3-2-3 2-3-2-1 2z" /><line x1="8" y1="7" x2="16" y2="7" /><line x1="8" y1="11" x2="16" y2="11" /><line x1="8" y1="15" x2="12" y2="15" /></>);
+const FileText = makeIcon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="16" y2="17" /></>);
+const Settings = makeIcon(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></>);
+const Search = makeIcon(<><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>);
+const Bell = makeIcon(<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>);
+const ChevronDown = makeIcon(<polyline points="6 9 12 15 18 9" />);
+const ChevronRight = makeIcon(<polyline points="9 18 15 12 9 6" />);
+const Plus = makeIcon(<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>);
+const X = makeIcon(<><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>);
+const Check = makeIcon(<polyline points="20 6 9 17 4 12" />);
+const AlertTriangle = makeIcon(<><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12" y2="17" /></>);
+const Clock = makeIcon(<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>);
+const IndianRupee = makeIcon(<><path d="M6 3h12" /><path d="M6 8h12" /><path d="M6 13c6 0 9-2 9-5" /><path d="M6 13h3l7 8" /></>);
+const Lock = makeIcon(<><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>);
+const Unlock = makeIcon(<><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></>);
+const Printer = makeIcon(<><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></>);
+const Download = makeIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>);
+const Upload = makeIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>);
+const ArrowRight = makeIcon(<><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>);
+const ArrowLeft = makeIcon(<><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></>);
+const Building2 = makeIcon(<><path d="M6 22V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v18" /><path d="M16 10h4a1 1 0 0 1 1 1v11" /><path d="M6 22H2" /><path d="M22 22H16" /><line x1="9" y1="6" x2="9" y2="6" /><line x1="12" y1="6" x2="12" y2="6" /><line x1="9" y1="10" x2="9" y2="10" /><line x1="12" y1="10" x2="12" y2="10" /><line x1="9" y1="14" x2="9" y2="14" /><line x1="12" y1="14" x2="12" y2="14" /><line x1="9" y1="18" x2="9" y2="18" /><line x1="12" y1="18" x2="12" y2="18" /></>);
+const Phone = makeIcon(<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />);
+const Mail = makeIcon(<><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="2 7 12 13 22 7" /></>);
+const MapPin = makeIcon(<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="3" /></>);
+const TrendingUp = makeIcon(<><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>);
+const Circle = makeIcon(<circle cx="12" cy="12" r="10" />);
+const CheckCircle2 = makeIcon(<><circle cx="12" cy="12" r="10" /><polyline points="9 12 11 14 15.5 9.5" /></>);
+const XCircle = makeIcon(<><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></>);
+const PauseCircle = makeIcon(<><circle cx="12" cy="12" r="10" /><line x1="10" y1="9" x2="10" y2="15" /><line x1="14" y1="9" x2="14" y2="15" /></>);
+const Sparkles = makeIcon(<><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z" /><path d="M19 15l.7 2.1L22 18l-2.3.9L19 21l-.7-2.1L16 18l2.3-.9z" /><path d="M5 15l.7 2.1L8 18l-2.3.9L5 21l-.7-2.1L2 18l2.3-.9z" /></>);
+const Filter = makeIcon(<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />);
+const ChefHat = makeIcon(<><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z" /><line x1="6" y1="17" x2="18" y2="17" /></>);
+const ShieldCheck = makeIcon(<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></>);
+const Wrench = makeIcon(<path d="M14.7 6.3a5 5 0 0 0-6.8 6.8L2 19v3h3l5.9-5.9a5 5 0 0 0 6.8-6.8l-3.5 3.5-2-2z" />);
+const Speaker = makeIcon(<><rect x="4" y="2" width="16" height="20" rx="2" /><circle cx="12" cy="14" r="4" /><circle cx="12" cy="14" r="1" /><line x1="12" y1="6" x2="12" y2="6" /></>);
+const Home = makeIcon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>);
+const CreditCard = makeIcon(<><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></>);
+const HardDrive = makeIcon(<><line x1="22" y1="12" x2="2" y2="12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><line x1="6" y1="16" x2="6" y2="16" /><line x1="10" y1="16" x2="10" y2="16" /></>);
+const RotateCcw = makeIcon(<><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></>);
+const DatabaseBackup = makeIcon(<><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 10 2.83" /><path d="M21 5v6" /><path d="M3 12a9 3 0 0 0 9 3" /><path d="M18 21.5 21 19l-3-2.5" /><path d="M15 19a5 5 0 0 1 6-4.9" /></>);
+// ============================================================================
+// LOCAL STORAGE PERSISTENCE — single browser, single device.
+//
+// Everything Banquet Pro needs lives under one key so a save/load is one
+// atomic JSON blob. This is intentionally simple: no server, no sync across
+// devices or browsers. Clearing site data / browser storage / using a
+// different browser or machine means this data is gone unless the user has
+// exported a backup (see exportBackup / importBackup below).
+// ============================================================================
+
+const STORAGE_KEY = "banquetpro:v1";
+const STORAGE_VERSION = 1;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.__version !== STORAGE_VERSION) return null;
+    return parsed;
+  } catch (err) {
+    console.error("Banquet Pro: failed to read local storage", err);
+    return null;
+  }
+}
+
+function saveState(state) {
+  try {
+    const payload = { __version: STORAGE_VERSION, __savedAt: new Date().toISOString(), ...state };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch (err) {
+    // Most likely QuotaExceededError — storage full or disabled (private browsing).
+    console.error("Banquet Pro: failed to save to local storage", err);
+    return false;
+  }
+}
+
+function clearState() {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+function exportBackup(state) {
+  const payload = { __version: STORAGE_VERSION, __exportedAt: new Date().toISOString(), ...state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `banquet-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || typeof parsed !== "object") throw new Error("Not a valid Banquet Pro backup file");
+        resolve(parsed);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+function isStorageAvailable() {
+  try {
+    const testKey = "__banquetpro_test__";
+    localStorage.setItem(testKey, "1");
+    localStorage.removeItem(testKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function estimateStorageUsage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || "";
+    return raw.length; // chars ≈ bytes for ASCII-heavy JSON
+  } catch {
+    return 0;
+  }
+}
+// ============================================================================
+// BANQUET PRO — BUSINESS LOGIC ENGINE
+// Data model, seed data, and all financial/state-transition calculations.
+// Kept separate from the UI so it maps cleanly onto a real backend later:
+// every function here is written the way a server-side service would be.
+// ============================================================================
+
+let __seq = 1000;
+const uid = (prefix) => `${prefix}-${(__seq++).toString().padStart(5, "0")}`;
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const addDays = (dateStr, days) => {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const isWeekend = (dateStr) => {
+  const d = new Date(dateStr + "T00:00:00").getDay();
+  return d === 0 || d === 6;
+};
+const fmtMoney = (n, currency = "₹") =>
+  `${currency}${Math.round(Number(n || 0)).toLocaleString("en-IN")}`;
+const fmtDate = (dateStr) => {
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
+const fmtDateShort = (dateStr) => {
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+};
+const fmtDateTime = (iso) => {
+  const d = new Date(iso);
+  return d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+};
+
+const SEED_HOTEL = {
+  id: "HTL-1", name: "The Meridian Grand", logo: "🏛️",
+  address: "221 Marine Parade Road, Mumbai 400001",
+  phone: "+91 22 6621 4400", email: "banquets@meridiangrand.com",
+  website: "www.meridiangrand.com", gstin: "27AAACM1234F1Z5", pan: "AAACM1234F",
+  invoiceAddress: "221 Marine Parade Road, Mumbai 400001", currency: "₹",
+  timezone: "Asia/Kolkata (IST, UTC+5:30)", financialYear: "FY 2026-27",
+  invoicePrefix: "INV", quotationPrefix: "QTN", bookingPrefix: "BKG", beoPrefix: "BEO",
+  serviceChargePct: 10, gstPct: 18, holdDurationHours: 2,
+};
+
+const SESSION_TYPES = [
+  { id: "SES-BF", name: "Breakfast", startTime: "07:00", endTime: "10:00", defaultRate: 900, minPax: 20, maxPax: 800, active: true, sort: 1 },
+  { id: "SES-LU", name: "Lunch", startTime: "12:30", endTime: "15:00", defaultRate: 1800, minPax: 30, maxPax: 800, active: true, sort: 2 },
+  { id: "SES-HT", name: "Hi-Tea", startTime: "16:00", endTime: "17:30", defaultRate: 750, minPax: 20, maxPax: 800, active: true, sort: 3 },
+  { id: "SES-DN", name: "Dinner", startTime: "19:30", endTime: "22:30", defaultRate: 2400, minPax: 30, maxPax: 800, active: true, sort: 4 },
+];
+
+const HALLS = [
+  { id: "HALL-1", name: "Grand Ballroom", hallType: "Ballroom", maxCapacity: 500, minPax: 100, area: 12000, floor: "Ground Floor", seating: 500, theatre: 700, classroom: 300, uShape: 120, boardroom: 60, banquet: 400, cocktail: 800, baseRate: 1800, weekendRate: 2200, holidayRate: 2600, active: true, sessions: ["SES-BF", "SES-LU", "SES-HT", "SES-DN"] },
+  { id: "HALL-2", name: "Crystal Hall", hallType: "Banquet Hall", maxCapacity: 250, minPax: 50, area: 6500, floor: "1st Floor", seating: 250, theatre: 350, classroom: 150, uShape: 70, boardroom: 40, banquet: 200, cocktail: 400, baseRate: 1400, weekendRate: 1700, holidayRate: 2000, active: true, sessions: ["SES-BF", "SES-LU", "SES-HT", "SES-DN"] },
+  { id: "HALL-3", name: "Emerald Room", hallType: "Meeting Room", maxCapacity: 80, minPax: 10, area: 1800, floor: "2nd Floor", seating: 80, theatre: 100, classroom: 50, uShape: 30, boardroom: 24, banquet: 60, cocktail: 100, baseRate: 900, weekendRate: 1100, holidayRate: 1300, active: true, sessions: ["SES-BF", "SES-LU", "SES-HT"] },
+  { id: "HALL-4", name: "Terrace Pavilion", hallType: "Outdoor", maxCapacity: 350, minPax: 80, area: 9000, floor: "Rooftop", seating: 350, theatre: 400, classroom: 0, uShape: 0, boardroom: 0, banquet: 300, cocktail: 600, baseRate: 1600, weekendRate: 2000, holidayRate: 2400, active: true, sessions: ["SES-HT", "SES-DN"] },
+];
+
+const MENU_LIBRARY = {
+  Soup: [{ name: "Tomato Basil Shorba", diet: "VEG" }, { name: "Sweet Corn Soup", diet: "VEG" }, { name: "Manchow Soup", diet: "VEG" }],
+  Salad: [{ name: "Greek Salad", diet: "VEG" }, { name: "Kachumber", diet: "VEG" }, { name: "Chicken Caesar", diet: "NON_VEG" }],
+  Starter: [{ name: "Paneer Tikka", diet: "VEG" }, { name: "Hara Bhara Kebab", diet: "VEG" }, { name: "Murgh Malai Tikka", diet: "NON_VEG" }, { name: "Fish Amritsari", diet: "NON_VEG" }],
+  "Main Course": [{ name: "Paneer Butter Masala", diet: "VEG" }, { name: "Dal Makhani", diet: "VEG" }, { name: "Butter Chicken", diet: "NON_VEG" }, { name: "Mutton Rogan Josh", diet: "NON_VEG" }, { name: "Jain Kadhai Sabzi", diet: "JAIN" }],
+  Rice: [{ name: "Jeera Rice", diet: "VEG" }, { name: "Veg Biryani", diet: "VEG" }, { name: "Chicken Biryani", diet: "NON_VEG" }],
+  Dal: [{ name: "Dal Tadka", diet: "VEG" }, { name: "Dal Makhani", diet: "VEG" }],
+  Bread: [{ name: "Butter Naan", diet: "VEG" }, { name: "Tandoori Roti", diet: "VEG" }, { name: "Laccha Paratha", diet: "VEG" }],
+  Dessert: [{ name: "Gulab Jamun", diet: "VEG" }, { name: "Rasmalai", diet: "VEG" }, { name: "Baked Yogurt", diet: "VEG" }],
+  Beverage: [{ name: "Masala Chai", diet: "VEG" }, { name: "Fresh Lime Soda", diet: "VEG" }, { name: "Filter Coffee", diet: "VEG" }],
+  "Live Counter": [{ name: "Chaat Counter", diet: "VEG" }, { name: "Live Dosa Counter", diet: "VEG" }, { name: "Tandoor Live Grill", diet: "NON_VEG" }],
+  Special: [{ name: "Wedding Cake", diet: "VEG" }, { name: "Welcome Drink", diet: "VEG" }],
+};
+const MENU_CATEGORIES = Object.keys(MENU_LIBRARY);
+const EVENT_TYPES = ["Wedding", "Reception", "Corporate", "Conference", "Birthday", "Anniversary", "Social Event", "Product Launch", "Meeting", "Training", "Other"];
+const ROLES = ["SUPER_ADMIN", "GENERAL_MANAGER", "BANQUET_MANAGER", "SALES_MANAGER", "BANQUET_SALES", "ACCOUNTS", "KITCHEN", "HOUSEKEEPING", "ENGINEERING", "AV", "SECURITY", "VIEW_ONLY"];
+const CURRENT_USER = { id: "USR-1", name: "Aditi Rao", role: "BANQUET_MANAGER", email: "aditi.rao@meridiangrand.com" };
+const PERMISSIONS = {
+  SUPER_ADMIN: { all: true }, GENERAL_MANAGER: { all: true },
+  BANQUET_MANAGER: { manageBookings: true, manageBEO: true, viewFinance: true, overridePayment: true, manageHalls: true, manageEnquiries: true },
+  SALES_MANAGER: { manageEnquiries: true, manageQuotations: true, manageBookings: true, viewFinance: true },
+  BANQUET_SALES: { manageEnquiries: true, manageQuotations: true, manageBookings: true },
+  ACCOUNTS: { managePayments: true, manageInvoices: true, viewFinance: true },
+  KITCHEN: { viewMenus: true, viewKitchenSheets: true, updateKitchenStatus: true },
+  VIEW_ONLY: {},
+};
+const can = (user, p) => { const perm = PERMISSIONS[user.role] || {}; return !!(perm.all || perm[p]); };
+
+function recalcBooking(booking, hotel = SEED_HOTEL) {
+  const active = booking.bookingSessions.filter((bs) => bs.status !== "CANCELLED");
+  const subtotal = active.reduce((s, bs) => s + bs.amount, 0);
+  const discountAmt = Math.round((subtotal * (booking.discountPct || 0)) / 100);
+  const taxable = subtotal - discountAmt;
+  const serviceChargeAmt = Math.round((taxable * (booking.serviceChargePct ?? hotel.serviceChargePct)) / 100);
+  const gstAmt = Math.round(((taxable + serviceChargeAmt) * (booking.gstPct ?? hotel.gstPct)) / 100);
+  const grandTotal = taxable + serviceChargeAmt + gstAmt;
+  booking.subtotal = subtotal;
+  booking.discountAmt = discountAmt;
+  booking.serviceChargeAmt = serviceChargeAmt;
+  booking.gstAmt = gstAmt;
+  booking.grandTotal = grandTotal;
+  booking.balanceDue = Math.max(0, grandTotal - (booking.amountPaid || 0));
+  return booking;
+}
+const paymentPct = (b) => (!b.grandTotal ? 0 : Math.round((b.amountPaid / b.grandTotal) * 1000) / 10);
+
+function checkAvailability(bookings, hallId, sessionId, date, excludeBookingId = null) {
+  for (const b of bookings) {
+    if (b.id === excludeBookingId) continue;
+    const bs = b.bookingSessions.find((x) => x.hallId === hallId && x.sessionId === sessionId && x.date === date && ["HOLD", "PAYMENT_PENDING", "CONFIRMED"].includes(x.status));
+    if (bs) return { available: false, conflict: b, conflictSession: bs };
+  }
+  return { available: true };
+}
+function getSessionStatus(bookings, hallId, sessionId, date) {
+  for (const b of bookings) {
+    const bs = b.bookingSessions.find((x) => x.hallId === hallId && x.sessionId === sessionId && x.date === date);
+    if (bs && ["HOLD", "PAYMENT_PENDING", "CONFIRMED"].includes(bs.status)) return { status: bs.status, booking: b, bookingSession: bs };
+  }
+  return { status: "AVAILABLE" };
+}
+function makeBEO(booking) {
+  return {
+    id: uid("BEO"), beoNo: uid("BEO-2026"), generatedAt: new Date().toISOString(),
+    setupStyle: booking.eventType === "Wedding" ? "Round tables, stage with mandap backdrop" : booking.eventType === "Conference" ? "Theatre style with head table" : "Round tables, cocktail high-tops",
+    stage: booking.eventType === "Wedding" ? "Yes — 20x12 ft, floral backdrop" : "No",
+    podium: ["Conference", "Product Launch", "Meeting", "Training"].includes(booking.eventType) ? "Yes" : "No",
+    danceFloor: ["Wedding", "Reception"].includes(booking.eventType) ? "Yes — 15x15 ft" : "No",
+    avRequirements: ["Projector", "Screen", "Wireless Mic x2", "PA Sound System", "Stage Lighting"],
+    decoration: booking.eventType === "Wedding" ? "Marigold + white floral, fairy lights, mandap" : "Standard centerpiece arrangements",
+    kitchenInstructions: "Refer attached menu per session. Confirm final pax count 48 hrs prior.",
+    housekeepingInstructions: "Deep clean prior to setup, washroom attendants during event, post-event clearing within 2 hrs.",
+    engineeringInstructions: "AC set to 22°C from setup start. Standby technician during event hours.",
+    securityInstructions: "Guest list verification at entry. 2 security personnel for events over 200 pax.",
+    specialInstructions: "",
+    signoffs: ["BANQUET", "KITCHEN", "HOUSEKEEPING", "ENGINEERING", "AV", "SECURITY", "ACCOUNTS"].map((d) => ({ department: d, status: "PENDING", signedBy: null, signedAt: null })),
+  };
+}
+function makeInvoice(booking) {
+  return { id: uid("INV"), invoiceNo: uid("INV-2026"), date: todayISO(), status: booking.balanceDue > 0 ? (booking.amountPaid > 0 ? "PARTIALLY_PAID" : "ISSUED") : "PAID" };
+}
+
+// ============================================================================
+// SEED TRANSACTIONAL DATA
+// ============================================================================
+function buildSeedData() {
+  const today = todayISO();
+  const customers = [
+    { id: "CUST-1", name: "Rohan & Ishita Malhotra", mobile: "+91 98200 11223", email: "rohan.malhotra@gmail.com", company: null, gstin: "", billingAddress: "Bandra West, Mumbai" },
+    { id: "CUST-2", name: "Priya Sharma", mobile: "+91 98670 55210", email: "priya.sharma@zentech.in", company: "ZenTech Solutions Pvt Ltd", gstin: "27AAECZ5566K1Z2", billingAddress: "BKC, Mumbai" },
+    { id: "CUST-3", name: "Vikram Oberoi", mobile: "+91 99870 34521", email: "vikram.o@outlook.com", company: null, gstin: "", billingAddress: "Juhu, Mumbai" },
+    { id: "CUST-4", name: "Ananya Krishnan", mobile: "+91 90040 88712", email: "ananya.k@nimbuscorp.com", company: "Nimbus Corp", gstin: "27AACCN9988L1Z1", billingAddress: "Andheri East, Mumbai" },
+    { id: "CUST-5", name: "Sameer & Divya Kapoor", mobile: "+91 98330 22110", email: "sameer.kapoor@yahoo.com", company: null, gstin: "", billingAddress: "Powai, Mumbai" },
+  ];
+  const enquiries = [
+    { id: "ENQ-2026-0031", date: addDays(today, -12), customerId: "CUST-5", eventType: "Wedding", expectedDate: addDays(today, 45), expectedPax: 350, requiredHallId: "HALL-1", requiredSessions: ["SES-LU", "SES-DN"], budget: 1500000, leadSource: "Referral", salesPerson: "Aditi Rao", remarks: "Prefers marigold + white theme, vegetarian only", followUpDate: addDays(today, 2), status: "QUOTED" },
+    { id: "ENQ-2026-0032", date: addDays(today, -5), customerId: "CUST-4", eventType: "Conference", expectedDate: addDays(today, 20), expectedPax: 120, requiredHallId: "HALL-2", requiredSessions: ["SES-BF", "SES-LU"], budget: 350000, leadSource: "Website", salesPerson: "Karan Mehta", remarks: "2-day annual sales conference", followUpDate: addDays(today, 1), status: "FOLLOW_UP" },
+    { id: "ENQ-2026-0033", date: addDays(today, -2), customerId: "CUST-3", eventType: "Birthday", expectedDate: addDays(today, 10), expectedPax: 60, requiredHallId: "HALL-3", requiredSessions: ["SES-HT"], budget: 90000, leadSource: "Walk-in", salesPerson: "Aditi Rao", remarks: "50th birthday, cocktail style", followUpDate: addDays(today, 3), status: "NEW" },
+    { id: "ENQ-2026-0034", date: addDays(today, -20), customerId: "CUST-2", eventType: "Product Launch", expectedDate: addDays(today, -3), expectedPax: 200, requiredHallId: "HALL-1", requiredSessions: ["SES-HT"], budget: 400000, leadSource: "Referral", salesPerson: "Karan Mehta", remarks: "", followUpDate: null, status: "WON" },
+  ];
+
+  const mk = (hallId, sessionId, date, pax, rate, status, menu = []) => ({ id: uid("BS"), hallId, sessionId, date, pax, rate, amount: pax * rate, status, menu, kitchenStatus: "NOT_STARTED" });
+  const base = (o) => ({ id: uid("BKG"), customerId: null, companyId: null, eventType: "Wedding", eventDate: today, poNumber: "", contactPerson: "", status: "DRAFT", bookingSessions: [], discountPct: 0, serviceChargePct: SEED_HOTEL.serviceChargePct, gstPct: SEED_HOTEL.gstPct, subtotal: 0, discountAmt: 0, serviceChargeAmt: 0, gstAmt: 0, grandTotal: 0, payments: [], amountPaid: 0, balanceDue: 0, beo: null, invoice: null, cancellation: null, createdBy: CURRENT_USER.name, createdAt: new Date().toISOString(), ...o });
+
+  const b1Date = addDays(today, 15);
+  const b1 = base({ customerId: "CUST-1", eventType: "Wedding", eventDate: b1Date, contactPerson: "Rohan Malhotra", status: "CONFIRMED",
+    bookingSessions: [
+      mk("HALL-1", "SES-LU", b1Date, 320, 1900, "CONFIRMED", [
+        { category: "Soup", item: "Tomato Basil Shorba", diet: "VEG", qty: 320, unit: "plate" },
+        { category: "Starter", item: "Paneer Tikka", diet: "VEG", qty: 320, unit: "plate" },
+        { category: "Main Course", item: "Paneer Butter Masala", diet: "VEG", qty: 320, unit: "plate" },
+        { category: "Main Course", item: "Dal Makhani", diet: "VEG", qty: 320, unit: "plate" },
+        { category: "Rice", item: "Veg Biryani", diet: "VEG", qty: 320, unit: "plate" },
+        { category: "Bread", item: "Butter Naan", diet: "VEG", qty: 640, unit: "pc" },
+        { category: "Dessert", item: "Gulab Jamun", diet: "VEG", qty: 320, unit: "plate" },
+      ]),
+      mk("HALL-1", "SES-DN", b1Date, 350, 2500, "CONFIRMED", [
+        { category: "Soup", item: "Sweet Corn Soup", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Starter", item: "Hara Bhara Kebab", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Live Counter", item: "Live Dosa Counter", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Main Course", item: "Paneer Butter Masala", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Rice", item: "Jeera Rice", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Bread", item: "Laccha Paratha", diet: "VEG", qty: 700, unit: "pc" },
+        { category: "Dessert", item: "Rasmalai", diet: "VEG", qty: 350, unit: "plate" },
+        { category: "Special", item: "Wedding Cake", diet: "VEG", qty: 1, unit: "unit" },
+      ]),
+    ] });
+  recalcBooking(b1);
+  const b1adv = Math.round(b1.grandTotal * 0.4);
+  b1.payments = [
+    { id: uid("PAY"), date: addDays(today, -10), amount: b1adv, method: "BANK_TRANSFER", reference: "NEFT8827341", receivedBy: "Aditi Rao", remarks: "Advance on confirmation" },
+    { id: uid("PAY"), date: addDays(today, -2), amount: b1.grandTotal - b1adv, method: "UPI", reference: "UPI9981123", receivedBy: "Aditi Rao", remarks: "Balance settled" },
+  ];
+  b1.amountPaid = b1.grandTotal; b1.balanceDue = 0; b1.beo = makeBEO(b1); b1.invoice = makeInvoice(b1);
+
+  const b2Date = addDays(today, 8);
+  const b2 = base({ customerId: "CUST-4", companyId: "Nimbus Corp", eventType: "Conference", eventDate: b2Date, contactPerson: "Ananya Krishnan", poNumber: "PO-NC-2291", status: "PART_PAID",
+    bookingSessions: [
+      mk("HALL-2", "SES-BF", b2Date, 110, 950, "PAYMENT_PENDING", [
+        { category: "Beverage", item: "Filter Coffee", diet: "VEG", qty: 110, unit: "cup" },
+        { category: "Main Course", item: "Jain Kadhai Sabzi", diet: "JAIN", qty: 20, unit: "plate" },
+      ]),
+      mk("HALL-2", "SES-LU", b2Date, 120, 1700, "PAYMENT_PENDING", [
+        { category: "Salad", item: "Chicken Caesar", diet: "NON_VEG", qty: 60, unit: "plate" },
+        { category: "Main Course", item: "Butter Chicken", diet: "NON_VEG", qty: 60, unit: "plate" },
+        { category: "Main Course", item: "Dal Tadka", diet: "VEG", qty: 60, unit: "plate" },
+        { category: "Rice", item: "Jeera Rice", diet: "VEG", qty: 120, unit: "plate" },
+      ]),
+    ] });
+  recalcBooking(b2);
+  b2.payments = [{ id: uid("PAY"), date: addDays(today, -3), amount: Math.round(b2.grandTotal * 0.5), method: "BANK_TRANSFER", reference: "NEFT1123456", receivedBy: "Karan Mehta", remarks: "50% advance" }];
+  b2.amountPaid = b2.payments[0].amount; b2.balanceDue = b2.grandTotal - b2.amountPaid;
+
+  const b3Date = addDays(today, 4);
+  const holdExpiry = new Date(Date.now() + 45 * 60000).toISOString();
+  const b3 = base({ customerId: "CUST-3", eventType: "Birthday", eventDate: b3Date, contactPerson: "Vikram Oberoi", status: "HOLD",
+    bookingSessions: [mk("HALL-3", "SES-HT", b3Date, 55, 800, "HOLD", [
+      { category: "Live Counter", item: "Chaat Counter", diet: "VEG", qty: 55, unit: "plate" },
+      { category: "Beverage", item: "Masala Chai", diet: "VEG", qty: 55, unit: "cup" },
+    ])] });
+  recalcBooking(b3);
+  b3.bookingSessions[0].holdExpiresAt = holdExpiry;
+
+  const b4Date = addDays(today, -3);
+  const b4 = base({ customerId: "CUST-2", companyId: "ZenTech Solutions Pvt Ltd", eventType: "Product Launch", eventDate: b4Date, contactPerson: "Priya Sharma", poNumber: "PO-ZT-771", status: "COMPLETED",
+    bookingSessions: [mk("HALL-1", "SES-HT", b4Date, 190, 850, "CONFIRMED", [
+      { category: "Live Counter", item: "Live Dosa Counter", diet: "VEG", qty: 190, unit: "plate" },
+      { category: "Beverage", item: "Fresh Lime Soda", diet: "VEG", qty: 190, unit: "glass" },
+      { category: "Special", item: "Welcome Drink", diet: "VEG", qty: 190, unit: "glass" },
+    ])] });
+  recalcBooking(b4);
+  b4.payments = [{ id: uid("PAY"), date: addDays(today, -18), amount: b4.grandTotal, method: "CARD", reference: "CC77812", receivedBy: "Karan Mehta", remarks: "Paid in full at booking" }];
+  b4.amountPaid = b4.grandTotal; b4.balanceDue = 0; b4.bookingSessions[0].kitchenStatus = "COMPLETED"; b4.beo = makeBEO(b4); b4.invoice = makeInvoice(b4);
+
+  const b5Date = addDays(today, 25);
+  const b5 = base({ customerId: "CUST-5", eventType: "Anniversary", eventDate: b5Date, contactPerson: "Divya Kapoor", status: "CANCELLED",
+    bookingSessions: [mk("HALL-4", "SES-DN", b5Date, 140, 2200, "CANCELLED", [])] });
+  recalcBooking(b5);
+  b5.payments = [{ id: uid("PAY"), date: addDays(today, -15), amount: Math.round(b5.grandTotal * 0.3), method: "UPI", reference: "UPI55123", receivedBy: "Aditi Rao", remarks: "Advance (retained per policy)" }];
+  b5.amountPaid = b5.payments[0].amount;
+  const cancelCharge = Math.round(b5.amountPaid * 0.5);
+  b5.cancellation = { id: uid("CANC"), reason: "Client rescheduled to next year", cancelledBy: "Aditi Rao", cancelledAt: addDays(today, -9), cancellationCharge: cancelCharge, refundAmount: b5.amountPaid - cancelCharge, amountRetained: cancelCharge };
+
+  const bookings = [b1, b2, b3, b4, b5];
+  const auditLogs = [
+    { id: uid("AUD"), user: "Aditi Rao", action: "BOOKING_ACTIVATED", entity: b1.id, oldValue: "PART_PAID", newValue: "CONFIRMED", reason: "100% payment received", at: addDays(today, -2) },
+    { id: uid("AUD"), user: "Karan Mehta", action: "PAYMENT_RECEIVED", entity: b2.id, oldValue: "₹0", newValue: fmtMoney(b2.amountPaid), reason: "", at: addDays(today, -3) },
+    { id: uid("AUD"), user: "Aditi Rao", action: "HOLD_CREATED", entity: b3.id, oldValue: "", newValue: "HOLD 2h", reason: "", at: new Date().toISOString() },
+    { id: uid("AUD"), user: "Aditi Rao", action: "BOOKING_CANCELLED", entity: b5.id, oldValue: "PART_PAID", newValue: "CANCELLED", reason: "Client rescheduled to next year", at: addDays(today, -9) },
+  ];
+  return { customers, enquiries, bookings, auditLogs };
+}
+
+// ============================================================================
+
+const STATUS_STYLES = {
+  AVAILABLE: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500", label: "Available" },
+  HOLD: { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-500", label: "Hold" },
+  PAYMENT_PENDING: { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200", dot: "bg-orange-500", label: "Payment Pending" },
+  PART_PAID: { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200", dot: "bg-orange-500", label: "Part Paid" },
+  CONFIRMED: { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", dot: "bg-blue-600", label: "Confirmed" },
+  BLOCKED: { bg: "bg-slate-100", text: "text-slate-600", border: "border-slate-300", dot: "bg-slate-500", label: "Blocked" },
+  CANCELLED: { bg: "bg-rose-50", text: "text-rose-600", border: "border-rose-200", dot: "bg-rose-500", label: "Cancelled" },
+  COMPLETED: { bg: "bg-violet-50", text: "text-violet-700", border: "border-violet-200", dot: "bg-violet-500", label: "Completed" },
+  DRAFT: { bg: "bg-slate-50", text: "text-slate-500", border: "border-slate-200", dot: "bg-slate-400", label: "Draft" },
+};
+
+function StatusBadge({ status, size = "sm" }) {
+  const s = STATUS_STYLES[status] || STATUS_STYLES.DRAFT;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border ${s.bg} ${s.text} ${s.border} font-medium ${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
+}
+
+function Card({ children, className = "", ...props }) {
+  return <div className={`rounded-xl border border-stone-200 bg-white ${className}`} {...props}>{children}</div>;
+}
+
+function SectionTitle({ eyebrow, title, action }) {
+  return (
+    <div className="flex items-end justify-between mb-5">
+      <div>
+        {eyebrow && <div className="text-[11px] font-semibold tracking-[0.14em] text-amber-700 uppercase mb-1">{eyebrow}</div>}
+        <h2 className="font-serif text-2xl text-stone-900">{title}</h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function Btn({ children, variant = "primary", size = "md", className = "", ...props }) {
+  const variants = {
+    primary: "bg-stone-900 text-white hover:bg-stone-800 disabled:bg-stone-300",
+    gold: "bg-amber-600 text-white hover:bg-amber-700 disabled:bg-stone-300",
+    outline: "border border-stone-300 text-stone-700 hover:bg-stone-50 disabled:text-stone-300",
+    ghost: "text-stone-600 hover:bg-stone-100",
+    danger: "bg-rose-600 text-white hover:bg-rose-700",
+    success: "bg-emerald-600 text-white hover:bg-emerald-700",
+  };
+  const sizes = { sm: "px-3 py-1.5 text-xs", md: "px-4 py-2 text-sm", lg: "px-5 py-2.5 text-sm" };
+  return (
+    <button className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+function Field({ label, children, hint }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-medium text-stone-600 mb-1.5">{label}</span>
+      {children}
+      {hint && <span className="block text-[11px] text-stone-400 mt-1">{hint}</span>}
+    </label>
+  );
+}
+const inputCls = "w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500";
+
+function Modal({ open, onClose, title, children, wide }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm" onClick={onClose}>
+      <div className={`bg-white rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto w-full ${wide ? "max-w-3xl" : "max-w-md"}`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 sticky top-0 bg-white z-10">
+          <h3 className="font-serif text-lg text-stone-900">{title}</h3>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-700"><X size={18} /></button>
+        </div>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, title, sub }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-14 text-center">
+      <div className="h-12 w-12 rounded-full bg-stone-100 flex items-center justify-center mb-3"><Icon size={20} className="text-stone-400" /></div>
+      <div className="text-sm font-medium text-stone-700">{title}</div>
+      {sub && <div className="text-xs text-stone-400 mt-1 max-w-xs">{sub}</div>}
+    </div>
+  );
+}
+
+// ============================================================================
+// APP SHELL
+// ============================================================================
+
+const NAV = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "enquiries", label: "Enquiries", icon: ClipboardList },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "bookings", label: "Bookings", icon: BookOpen },
+  { id: "customers", label: "Customers", icon: Users },
+  { id: "halls", label: "Halls", icon: DoorOpen },
+  { id: "beo", label: "BEO & Kitchen", icon: UtensilsCrossed },
+  { id: "operations", label: "Operations", icon: Speaker },
+  { id: "payments", label: "Payments & Billing", icon: Receipt },
+  { id: "reports", label: "Reports", icon: TrendingUp },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+function App() {
+  // Load once on first mount: prefer whatever is already saved on this
+  // device/browser; only fall back to the bundled demo dataset the very
+  // first time the app runs here (or after a manual reset).
+  const initial = useState(() => {
+    const saved = loadState();
+    if (saved && Array.isArray(saved.bookings)) return { data: saved, fromStorage: true };
+    return { data: buildSeedData(), fromStorage: false };
+  })[0];
+
+  const [bookings, setBookings] = useState(initial.data.bookings);
+  const [enquiries, setEnquiries] = useState(initial.data.enquiries);
+  const [customers, setCustomers] = useState(initial.data.customers);
+  const [auditLogs, setAuditLogs] = useState(initial.data.auditLogs);
+  const [hotelConfig, setHotelConfig] = useState(initial.data.hotelConfig || SEED_HOTEL);
+  const [route, setRoute] = useState("dashboard");
+  const [selectedBookingId, setSelectedBookingId] = useState(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [now, setNow] = useState(Date.now());
+  const [storageOk] = useState(() => isStorageAvailable());
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const saveTimer = useRef(null);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Persist to localStorage on every data change, lightly debounced so a
+  // burst of updates (e.g. wizard steps) doesn't write on every keystroke.
+  useEffect(() => {
+    if (!storageOk) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const ok = saveState({ bookings, enquiries, customers, auditLogs, hotelConfig });
+      if (ok) setLastSavedAt(new Date());
+    }, 400);
+    return () => clearTimeout(saveTimer.current);
+  }, [bookings, enquiries, customers, auditLogs, hotelConfig, storageOk]);
+
+  const resetToDemoData = useCallback(() => {
+    clearState();
+    const fresh = buildSeedData();
+    setBookings(fresh.bookings);
+    setEnquiries(fresh.enquiries);
+    setCustomers(fresh.customers);
+    setAuditLogs(fresh.auditLogs);
+    setHotelConfig(SEED_HOTEL);
+    setRoute("dashboard");
+  }, []);
+
+  const doExportBackup = useCallback(() => {
+    exportBackup({ bookings, enquiries, customers, auditLogs, hotelConfig });
+  }, [bookings, enquiries, customers, auditLogs, hotelConfig]);
+
+  const doImportBackup = useCallback(async (file) => {
+    try {
+      const data = await importBackup(file);
+      if (!Array.isArray(data.bookings)) throw new Error("File doesn't look like a Banquet Pro backup");
+      setBookings(data.bookings || []);
+      setEnquiries(data.enquiries || []);
+      setCustomers(data.customers || []);
+      setAuditLogs(data.auditLogs || []);
+      setHotelConfig(data.hotelConfig || SEED_HOTEL);
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }, []);
+
+  // Sweep expired holds
+  useEffect(() => {
+    setBookings((prev) => {
+      let changed = false;
+      const next = prev.map((b) => {
+        let bChanged = false;
+        const sessions = b.bookingSessions.map((bs) => {
+          if (bs.status === "HOLD" && bs.holdExpiresAt && new Date(bs.holdExpiresAt).getTime() < now) {
+            bChanged = true;
+            return { ...bs, status: "CANCELLED" };
+          }
+          return bs;
+        });
+        if (bChanged) {
+          changed = true;
+          const nb = { ...b, bookingSessions: sessions };
+          if (sessions.every((s) => s.status === "CANCELLED") && b.status === "HOLD") nb.status = "CANCELLED";
+          return nb;
+        }
+        return b;
+      });
+      return changed ? next : prev;
+    });
+  }, [now]);
+
+  const showToast = useCallback((msg, tone = "success") => {
+    setToast({ msg, tone, id: Date.now() });
+    setTimeout(() => setToast((t) => (t && t.id === Date.now() ? null : t)), 3200);
+  }, []);
+
+  const pushAudit = useCallback((entries) => {
+    setAuditLogs((prev) => [...entries, ...prev]);
+  }, []);
+
+  const updateBooking = useCallback((bookingId, updater) => {
+    setBookings((prev) => prev.map((b) => (b.id === bookingId ? updater({ ...b, bookingSessions: b.bookingSessions.map((s) => ({ ...s })), payments: [...b.payments] }) : b)));
+  }, []);
+
+  const addBooking = useCallback((booking) => {
+    setBookings((prev) => [booking, ...prev]);
+  }, []);
+
+  const openBooking = (id) => { setSelectedBookingId(id); setRoute("booking-detail"); };
+
+  const ctx = {
+    bookings, setBookings, enquiries, setEnquiries, customers, setCustomers, auditLogs, pushAudit,
+    updateBooking, addBooking, showToast, openBooking, now,
+    hotelConfig, setHotelConfig,
+    storageOk, lastSavedAt, resetToDemoData, doExportBackup, doImportBackup,
+  };
+
+  const todaysStr = todayISO();
+  const notifCount = useMemo(() => {
+    let n = 0;
+    bookings.forEach((b) => {
+      b.bookingSessions.forEach((bs) => {
+        if (bs.status === "HOLD" && bs.holdExpiresAt) {
+          const mins = (new Date(bs.holdExpiresAt).getTime() - now) / 60000;
+          if (mins > 0 && mins < 60) n++;
+        }
+      });
+      if (b.status === "PART_PAID" || b.status === "PAYMENT_PENDING") n++;
+    });
+    return n;
+  }, [bookings, now]);
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap');
+        .font-serif { font-family: 'Fraunces', Georgia, serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 4px; }
+      `}</style>
+
+```
+  <div className="flex">
+    {/* SIDEBAR */}
+    <aside className="w-60 shrink-0 h-screen sticky top-0 bg-stone-900 text-stone-300 flex flex-col">
+      <div className="px-5 py-5 border-b border-white/10 flex items-center gap-2.5">
+        <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-lg shrink-0">{hotelConfig.logo || "🏛️"}</div>
+        <div>
+          <div className="font-serif text-white text-[15px] leading-tight">Banquet Pro</div>
+          <div className="text-[10px] text-stone-400 tracking-wide truncate max-w-[9rem]">{hotelConfig.name?.toUpperCase()}</div>
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto py-3 px-2.5">
+        {NAV.map((item) => {
+          const active = route === item.id || (route === "booking-detail" && item.id === "bookings");
+          return (
+            <button
+              key={item.id}
+              onClick={() => setRoute(item.id)}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium mb-0.5 transition-colors ${
+                active ? "bg-amber-600/15 text-amber-400" : "text-stone-400 hover:bg-white/5 hover:text-stone-200"
+              }`}
+            >
+              <item.icon size={16} strokeWidth={2} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="p-3 border-t border-white/10">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <div className="h-8 w-8 rounded-full bg-amber-600 flex items-center justify-center text-xs font-semibold text-white shrink-0">
+            {CURRENT_USER.name.split(" ").map((n) => n[0]).join("")}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[12px] font-medium text-white truncate">{CURRENT_USER.name}</div>
+            <div className="text-[10px] text-stone-400 truncate">{CURRENT_USER.role.replace(/_/g, " ")}</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    {/* MAIN */}
+    <div className="flex-1 min-w-0">
+      <header className="h-16 border-b border-stone-200 bg-white/90 backdrop-blur sticky top-0 z-30 flex items-center justify-between px-6">
+        <div className="flex items-center gap-3 text-stone-400">
+          <Search size={16} />
+          <input placeholder="Search bookings, customers, BEO..." className="text-sm placeholder:text-stone-400 outline-none w-72" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Btn variant="gold" size="sm" onClick={() => setWizardOpen(true)}><Plus size={15} /> New Booking</Btn>
+          <button className="relative h-9 w-9 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-500">
+            <Bell size={17} />
+            {notifCount > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />}
+          </button>
+          <div className="flex items-center gap-1.5 text-xs pl-2 border-l border-stone-200" title={storageOk ? (lastSavedAt ? `Last saved to this browser at ${lastSavedAt.toLocaleTimeString()}` : "Saving locally...") : "Local storage unavailable — changes won't be saved. Try leaving private/incognito mode."}>
+            <HardDrive size={13} className={storageOk ? "text-emerald-500" : "text-rose-500"} />
+            <span className={storageOk ? "text-stone-400" : "text-rose-500 font-medium"}>{storageOk ? "Saved on this device" : "Not saving"}</span>
+          </div>
+          <div className="text-xs text-stone-400 pl-2 border-l border-stone-200">{fmtDate(todaysStr)}</div>
+        </div>
+      </header>
+
+      <main className="p-6 max-w-[1400px]">
+        {route === "dashboard" && <Dashboard ctx={ctx} />}
+        {route === "enquiries" && <Enquiries ctx={ctx} />}
+        {route === "calendar" && <CalendarView ctx={ctx} onNewBooking={() => setWizardOpen(true)} />}
+        {route === "bookings" && <Bookings ctx={ctx} />}
+        {route === "booking-detail" && <BookingDetail ctx={ctx} bookingId={selectedBookingId} onBack={() => setRoute("bookings")} />}
+        {route === "customers" && <CustomersView ctx={ctx} />}
+        {route === "halls" && <HallsView ctx={ctx} />}
+        {route === "beo" && <BeoKitchenView ctx={ctx} />}
+        {route === "operations" && <OperationsView ctx={ctx} />}
+        {route === "payments" && <PaymentsBillingView ctx={ctx} />}
+        {route === "reports" && <ReportsView ctx={ctx} />}
+        {route === "settings" && <SettingsView ctx={ctx} />}
+      </main>
+    </div>
+  </div>
+
+  <BookingWizard open={wizardOpen} onClose={() => setWizardOpen(false)} ctx={ctx} />
+
+  {toast && (
+    <div className={`fixed bottom-6 right-6 z-[100] rounded-xl px-4 py-3 shadow-2xl text-sm font-medium flex items-center gap-2 ${toast.tone === "success" ? "bg-emerald-600 text-white" : toast.tone === "error" ? "bg-rose-600 text-white" : "bg-stone-900 text-white"}`}>
+      {toast.tone === "success" ? <CheckCircle2 size={16} /> : toast.tone === "error" ? <XCircle size={16} /> : <Sparkles size={16} />}
+      {toast.msg}
+    </div>
+  )}
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// DASHBOARD
+// ============================================================================
+
+function Dashboard({ ctx }) {
+const { bookings } = ctx;
+const today = todayISO();
+
+const todaysSessions = useMemo(() => {
+const rows = [];
+bookings.forEach((b) => {
+b.bookingSessions.forEach((bs) => {
+if (bs.date === today && bs.status !== “CANCELLED”) rows.push({ booking: b, session: bs });
+});
+});
+return rows.sort((a, b2) => {
+const sa = SESSION_TYPES.find((s) => s.id === a.session.sessionId)?.sort || 0;
+const sb = SESSION_TYPES.find((s) => s.id === b2.session.sessionId)?.sort || 0;
+return sa - sb;
+});
+}, [bookings, today]);
+
+const stats = useMemo(() => {
+let pax = 0, revenue = 0, outstanding = 0;
+const paxBySession = {};
+todaysSessions.forEach(({ booking, session }) => {
+pax += session.pax;
+paxBySession[session.sessionId] = (paxBySession[session.sessionId] || 0) + session.pax;
+});
+bookings.forEach((b) => {
+if ([“CONFIRMED”, “COMPLETED”].includes(b.status)) revenue += b.grandTotal;
+if (b.status !== “CANCELLED”) outstanding += b.balanceDue;
+});
+return { events: todaysSessions.length, pax, revenue, outstanding, paxBySession };
+}, [todaysSessions, bookings]);
+
+const upcoming = useMemo(() => {
+return bookings
+.filter((b) => b.eventDate > today && b.status !== “CANCELLED”)
+.sort((a, b) => a.eventDate.localeCompare(b.eventDate))
+.slice(0, 6);
+}, [bookings, today]);
+
+const eventTypeBreakdown = useMemo(() => {
+const m = {};
+bookings.forEach((b) => { if (b.status !== “CANCELLED” && b.status !== “DRAFT”) m[b.eventType] = (m[b.eventType] || 0) + 1; });
+return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}, [bookings]);
+
+const cards = [
+{ label: “Today’s Events”, value: stats.events, icon: CalendarDays, tone: “amber” },
+{ label: “Today’s Pax”, value: stats.pax, icon: Users, tone: “blue” },
+{ label: “Confirmed Revenue”, value: fmtMoney(stats.revenue), icon: IndianRupee, tone: “emerald” },
+{ label: “Outstanding”, value: fmtMoney(stats.outstanding), icon: AlertTriangle, tone: “rose” },
+];
+
+return (
+<div>
+<SectionTitle eyebrow=“Overview” title={`Good day, ${CURRENT_USER.name.split(" ")[0]}`} />
+
+```
+  <div className="grid grid-cols-4 gap-4 mb-6">
+    {cards.map((c) => (
+      <Card key={c.label} className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${c.tone === "amber" ? "bg-amber-50 text-amber-600" : c.tone === "blue" ? "bg-blue-50 text-blue-600" : c.tone === "emerald" ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"}`}>
+            <c.icon size={17} />
+          </div>
+        </div>
+        <div className="text-2xl font-semibold text-stone-900 font-serif">{c.value}</div>
+        <div className="text-xs text-stone-500 mt-0.5">{c.label}</div>
+      </Card>
+    ))}
+  </div>
+
+  <div className="grid grid-cols-3 gap-5">
+    <Card className="col-span-2 p-5">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-serif text-lg text-stone-900">Today at a Glance</h3>
+        <div className="text-xs text-stone-400">{fmtDate(today)}</div>
+      </div>
+      {todaysSessions.length === 0 ? (
+        <EmptyState icon={CalendarDays} title="No events today" sub="Enjoy the quiet — check the calendar for upcoming bookings." />
+      ) : (
+        <div className="space-y-2.5">
+          {todaysSessions.map(({ booking, session }) => {
+            const hall = HALLS.find((h) => h.id === session.hallId);
+            const sType = SESSION_TYPES.find((s) => s.id === session.sessionId);
+            const cust = ctx.customers.find((c) => c.id === booking.customerId);
+            return (
+              <div key={session.id} className="flex items-center gap-4 p-3 rounded-lg border border-stone-100 hover:border-amber-200 hover:bg-amber-50/30 cursor-pointer transition-colors" onClick={() => ctx.openBooking(booking.id)}>
+                <div className="w-16 text-center shrink-0">
+                  <div className="text-[10px] font-semibold text-amber-700 uppercase tracking-wide">{sType?.name}</div>
+                  <div className="text-[11px] text-stone-400">{sType?.startTime}</div>
+                </div>
+                <div className="w-px h-9 bg-stone-200" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-stone-900 truncate">{booking.eventType} — {cust?.name}</div>
+                  <div className="text-xs text-stone-500">{hall?.name} · {session.pax} pax</div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <StatusBadge status={session.kitchenStatus === "COMPLETED" ? "COMPLETED" : booking.status} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+
+    <Card className="p-5">
+      <h3 className="font-serif text-lg text-stone-900 mb-4">Event Mix</h3>
+      {eventTypeBreakdown.length === 0 ? <EmptyState icon={TrendingUp} title="No data yet" /> : (
+        <div className="space-y-3">
+          {eventTypeBreakdown.map(([type, count]) => {
+            const max = eventTypeBreakdown[0][1];
+            return (
+              <div key={type}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-stone-600 font-medium">{type}</span>
+                  <span className="text-stone-400">{count}</span>
+                </div>
+                <div className="h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-amber-500 rounded-full" style={{ width: `${(count / max) * 100}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  </div>
+
+  <Card className="mt-5 p-5">
+    <h3 className="font-serif text-lg text-stone-900 mb-4">Upcoming Events</h3>
+    <div className="grid grid-cols-3 gap-3">
+      {upcoming.map((b) => {
+        const cust = ctx.customers.find((c) => c.id === b.customerId);
+        const halls = [...new Set(b.bookingSessions.filter((s) => s.status !== "CANCELLED").map((s) => HALLS.find((h) => h.id === s.hallId)?.name))];
+        return (
+          <div key={b.id} className="p-3.5 rounded-lg border border-stone-100 hover:border-amber-200 cursor-pointer transition-colors" onClick={() => ctx.openBooking(b.id)}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-semibold text-amber-700">{fmtDate(b.eventDate)}</span>
+              <StatusBadge status={b.status} />
+            </div>
+            <div className="text-sm font-medium text-stone-900">{b.eventType} — {cust?.name}</div>
+            <div className="text-xs text-stone-500 mt-0.5">{halls.join(", ")}</div>
+          </div>
+        );
+      })}
+    </div>
+  </Card>
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// ENQUIRIES
+// ============================================================================
+
+const LEAD_STATUS_COLORS = { NEW: “bg-blue-50 text-blue-700 border-blue-200”, CONTACTED: “bg-indigo-50 text-indigo-700 border-indigo-200”, QUOTED: “bg-amber-50 text-amber-700 border-amber-200”, FOLLOW_UP: “bg-orange-50 text-orange-700 border-orange-200”, WON: “bg-emerald-50 text-emerald-700 border-emerald-200”, LOST: “bg-rose-50 text-rose-700 border-rose-200”, CANCELLED: “bg-stone-100 text-stone-500 border-stone-200” };
+
+function Enquiries({ ctx }) {
+const { enquiries, setEnquiries, customers } = ctx;
+const [filter, setFilter] = useState(“ALL”);
+const [showNew, setShowNew] = useState(false);
+
+const filtered = filter === “ALL” ? enquiries : enquiries.filter((e) => e.status === filter);
+const statuses = [“ALL”, “NEW”, “CONTACTED”, “QUOTED”, “FOLLOW_UP”, “WON”, “LOST”, “CANCELLED”];
+
+const cycleStatus = (enq) => {
+const order = [“NEW”, “CONTACTED”, “QUOTED”, “FOLLOW_UP”, “WON”];
+const idx = order.indexOf(enq.status);
+const next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : enq.status;
+setEnquiries((prev) => prev.map((e) => (e.id === enq.id ? { …e, status: next } : e)));
+ctx.showToast(`Enquiry moved to ${next.replace("_", " ")}`);
+};
+
+return (
+<div>
+<SectionTitle eyebrow=“CRM” title=“Enquiries” action={<Btn variant=“gold” size=“sm” onClick={() => setShowNew(true)}><Plus size={15} /> New Enquiry</Btn>} />
+
+```
+  <div className="flex gap-2 mb-4">
+    {statuses.map((s) => (
+      <button key={s} onClick={() => setFilter(s)} className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filter === s ? "bg-stone-900 text-white border-stone-900" : "bg-white text-stone-600 border-stone-200 hover:border-stone-300"}`}>
+        {s.replace("_", " ")}
+      </button>
+    ))}
+  </div>
+
+  <Card className="overflow-hidden">
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+          <th className="px-4 py-3 font-medium">Enquiry</th>
+          <th className="px-4 py-3 font-medium">Client</th>
+          <th className="px-4 py-3 font-medium">Event</th>
+          <th className="px-4 py-3 font-medium">Date</th>
+          <th className="px-4 py-3 font-medium">Pax</th>
+          <th className="px-4 py-3 font-medium">Sales Person</th>
+          <th className="px-4 py-3 font-medium">Follow-up</th>
+          <th className="px-4 py-3 font-medium">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {filtered.map((e) => {
+          const cust = customers.find((c) => c.id === e.customerId);
+          const hall = HALLS.find((h) => h.id === e.requiredHallId);
+          return (
+            <tr key={e.id} className="border-b border-stone-50 hover:bg-stone-50/60">
+              <td className="px-4 py-3 text-stone-400 text-xs">{e.id}</td>
+              <td className="px-4 py-3">
+                <div className="font-medium text-stone-900">{cust?.name}</div>
+                <div className="text-xs text-stone-400">{cust?.mobile}</div>
+              </td>
+              <td className="px-4 py-3">
+                <div className="text-stone-700">{e.eventType}</div>
+                <div className="text-xs text-stone-400">{hall?.name}</div>
+              </td>
+              <td className="px-4 py-3 text-stone-600">{fmtDate(e.expectedDate)}</td>
+              <td className="px-4 py-3 text-stone-600">{e.expectedPax}</td>
+              <td className="px-4 py-3 text-stone-600">{e.salesPerson}</td>
+              <td className="px-4 py-3 text-stone-500 text-xs">{e.followUpDate ? fmtDate(e.followUpDate) : "—"}</td>
+              <td className="px-4 py-3">
+                <button onClick={() => cycleStatus(e)} className={`px-2.5 py-1 rounded-full border text-[11px] font-medium ${LEAD_STATUS_COLORS[e.status]}`}>
+                  {e.status.replace("_", " ")} <ChevronRight size={10} className="inline" />
+                </button>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+    {filtered.length === 0 && <EmptyState icon={ClipboardList} title="No enquiries in this stage" />}
+  </Card>
+
+  <Modal open={showNew} onClose={() => setShowNew(false)} title="New Enquiry" wide>
+    <NewEnquiryForm ctx={ctx} onDone={() => setShowNew(false)} />
+  </Modal>
+</div>
+```
+
+);
+}
+
+function NewEnquiryForm({ ctx, onDone }) {
+const [form, setForm] = useState({ name: “”, mobile: “”, email: “”, eventType: “Wedding”, expectedDate: addDays(todayISO(), 30), expectedPax: 100, requiredHallId: “HALL-1”, requiredSessions: [], budget: “”, leadSource: “Website”, remarks: “” });
+const set = (k, v) => setForm((f) => ({ …f, [k]: v }));
+
+const submit = () => {
+if (!form.name || !form.mobile) { ctx.showToast(“Client name and mobile are required”, “error”); return; }
+let cust = ctx.customers.find((c) => c.mobile === form.mobile);
+if (!cust) {
+cust = { id: uid(“CUST”), name: form.name, mobile: form.mobile, email: form.email, company: null, gstin: “”, billingAddress: “” };
+ctx.setCustomers((prev) => [cust, …prev]);
+}
+const enq = { id: uid(“ENQ-2026”), date: todayISO(), customerId: cust.id, eventType: form.eventType, expectedDate: form.expectedDate, expectedPax: Number(form.expectedPax), requiredHallId: form.requiredHallId, requiredSessions: form.requiredSessions, budget: Number(form.budget) || 0, leadSource: form.leadSource, salesPerson: CURRENT_USER.name, remarks: form.remarks, followUpDate: addDays(todayISO(), 3), status: “NEW” };
+ctx.setEnquiries((prev) => [enq, …prev]);
+ctx.showToast(“Enquiry created”);
+onDone();
+};
+
+return (
+<div className="space-y-4">
+<div className="grid grid-cols-2 gap-4">
+<Field label="Client Name"><input className={inputCls} value={form.name} onChange={(e) => set(“name”, e.target.value)} placeholder=“Full name” /></Field>
+<Field label="Mobile"><input className={inputCls} value={form.mobile} onChange={(e) => set(“mobile”, e.target.value)} placeholder=”+91…” /></Field>
+<Field label="Email"><input className={inputCls} value={form.email} onChange={(e) => set(“email”, e.target.value)} /></Field>
+<Field label="Event Type">
+<select className={inputCls} value={form.eventType} onChange={(e) => set(“eventType”, e.target.value)}>
+{EVENT_TYPES.map((t) => <option key={t}>{t}</option>)}
+</select>
+</Field>
+<Field label="Expected Date"><input type=“date” className={inputCls} value={form.expectedDate} onChange={(e) => set(“expectedDate”, e.target.value)} /></Field>
+<Field label="Expected Pax"><input type=“number” className={inputCls} value={form.expectedPax} onChange={(e) => set(“expectedPax”, e.target.value)} /></Field>
+<Field label="Preferred Hall">
+<select className={inputCls} value={form.requiredHallId} onChange={(e) => set(“requiredHallId”, e.target.value)}>
+{HALLS.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+</select>
+</Field>
+<Field label="Budget (₹)"><input type=“number” className={inputCls} value={form.budget} onChange={(e) => set(“budget”, e.target.value)} /></Field>
+<Field label="Lead Source">
+<select className={inputCls} value={form.leadSource} onChange={(e) => set(“leadSource”, e.target.value)}>
+{[“Website”, “Referral”, “Walk-in”, “Phone”, “Social Media”, “Travel Agent”].map((s) => <option key={s}>{s}</option>)}
+</select>
+</Field>
+</div>
+<Field label="Required Sessions">
+<div className="flex gap-2">
+{SESSION_TYPES.map((s) => (
+<button key={s.id} type=“button” onClick={() => set(“requiredSessions”, form.requiredSessions.includes(s.id) ? form.requiredSessions.filter((x) => x !== s.id) : […form.requiredSessions, s.id])}
+className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${form.requiredSessions.includes(s.id) ? "bg-amber-600 text-white border-amber-600" : "border-stone-200 text-stone-600"}`}>
+{s.name}
+</button>
+))}
+</div>
+</Field>
+<Field label="Remarks"><textarea className={inputCls} rows={2} value={form.remarks} onChange={(e) => set(“remarks”, e.target.value)} /></Field>
+<div className="flex justify-end gap-2 pt-2">
+<Btn variant="outline" onClick={onDone}>Cancel</Btn>
+<Btn variant="gold" onClick={submit}>Create Enquiry</Btn>
+</div>
+</div>
+);
+}
+
+// ============================================================================
+// 15-DAY CALENDAR
+// ============================================================================
+
+function CalendarView({ ctx, onNewBooking }) {
+const { bookings } = ctx;
+const [startDate, setStartDate] = useState(todayISO());
+const [detail, setDetail] = useState(null); // { hallId, sessionId, date }
+const [hallFilter, setHallFilter] = useState(“ALL”);
+
+const days = useMemo(() => Array.from({ length: 15 }, (_, i) => addDays(startDate, i)), [startDate]);
+const halls = hallFilter === “ALL” ? HALLS : HALLS.filter((h) => h.id === hallFilter);
+
+return (
+<div>
+<SectionTitle
+eyebrow=“Operations”
+title=“15-Day Availability Calendar”
+action={
+<div className="flex items-center gap-2">
+<select className={inputCls + “ w-44”} value={hallFilter} onChange={(e) => setHallFilter(e.target.value)}>
+<option value="ALL">All Halls</option>
+{HALLS.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+</select>
+<Btn variant=“outline” size=“sm” onClick={() => setStartDate(addDays(startDate, -15))}><ArrowLeft size={14} /></Btn>
+<Btn variant=“outline” size=“sm” onClick={() => setStartDate(todayISO())}>Today</Btn>
+<Btn variant=“outline” size=“sm” onClick={() => setStartDate(addDays(startDate, 15))}><ArrowRight size={14} /></Btn>
+</div>
+}
+/>
+
+```
+  <div className="flex items-center gap-4 mb-4 text-xs text-stone-500">
+    {Object.entries(STATUS_STYLES).filter(([k]) => ["AVAILABLE", "HOLD", "PAYMENT_PENDING", "CONFIRMED", "BLOCKED", "CANCELLED"].includes(k)).map(([k, s]) => (
+      <div key={k} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${s.dot}`} />{s.label}</div>
+    ))}
+  </div>
+
+  <Card className="overflow-x-auto">
+    <table className="border-collapse w-full text-xs">
+      <thead>
+        <tr>
+          <th className="sticky left-0 bg-stone-50 z-10 border-b border-r border-stone-200 px-3 py-2.5 text-left w-40 min-w-[10rem]">Hall</th>
+          {days.map((d) => (
+            <th key={d} className={`border-b border-stone-200 px-1 py-2 min-w-[110px] text-center ${d === todayISO() ? "bg-amber-50" : ""}`}>
+              <div className="font-semibold text-stone-700">{fmtDateShort(d)}</div>
+              <div className="text-[10px] text-stone-400">{new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" })}</div>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {halls.map((hall) => (
+          <tr key={hall.id}>
+            <td className="sticky left-0 bg-white z-10 border-r border-b border-stone-100 px-3 py-2 align-top">
+              <div className="font-medium text-stone-800">{hall.name}</div>
+              <div className="text-[10px] text-stone-400">Cap. {hall.maxCapacity}</div>
+            </td>
+            {days.map((d) => (
+              <td key={d} className={`border-b border-stone-100 p-1 align-top ${d === todayISO() ? "bg-amber-50/40" : ""}`}>
+                <div className="grid grid-cols-2 gap-0.5">
+                  {SESSION_TYPES.filter((s) => hall.sessions.includes(s.id)).map((s) => {
+                    const st = getSessionStatus(bookings, hall.id, s.id, d);
+                    const style = STATUS_STYLES[st.status];
+                    return (
+                      <button
+                        key={s.id}
+                        onClick={() => setDetail({ hallId: hall.id, sessionId: s.id, date: d })}
+                        title={`${s.name}: ${style.label}`}
+                        className={`h-6 rounded text-[9px] font-semibold flex items-center justify-center border ${style.bg} ${style.text} ${style.border} hover:ring-2 hover:ring-amber-300 transition-shadow`}
+                      >
+                        {s.name.slice(0, 2).toUpperCase()}
+                      </button>
+                    );
+                  })}
+                </div>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Card>
+
+  <SessionDetailModal detail={detail} onClose={() => setDetail(null)} ctx={ctx} onNewBooking={onNewBooking} />
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// BOOKINGS LIST
+// ============================================================================
+
+function Bookings({ ctx }) {
+const { bookings, customers } = ctx;
+const [filter, setFilter] = useState(“ALL”);
+const statuses = [“ALL”, “DRAFT”, “HOLD”, “PAYMENT_PENDING”, “PART_PAID”, “CONFIRMED”, “COMPLETED”, “CANCELLED”];
+const filtered = filter === “ALL” ? bookings : bookings.filter((b) => b.status === filter);
+const sorted = […filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+return (
+<div>
+<SectionTitle eyebrow="Reservations" title="All Bookings" />
+<div className="flex gap-2 mb-4 flex-wrap">
+{statuses.map((s) => (
+<button key={s} onClick={() => setFilter(s)} className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filter === s ? "bg-stone-900 text-white border-stone-900" : "bg-white text-stone-600 border-stone-200 hover:border-stone-300"}`}>
+{s.replace(”_”, “ “)}
+</button>
+))}
+</div>
+<Card className="overflow-hidden">
+<table className="w-full text-sm">
+<thead>
+<tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+<th className="px-4 py-3 font-medium">Booking</th>
+<th className="px-4 py-3 font-medium">Client</th>
+<th className="px-4 py-3 font-medium">Event</th>
+<th className="px-4 py-3 font-medium">Date</th>
+<th className="px-4 py-3 font-medium">Halls / Sessions</th>
+<th className="px-4 py-3 font-medium">Grand Total</th>
+<th className="px-4 py-3 font-medium">Payment</th>
+<th className="px-4 py-3 font-medium">Status</th>
+</tr>
+</thead>
+<tbody>
+{sorted.map((b) => {
+const cust = customers.find((c) => c.id === b.customerId);
+const active = b.bookingSessions.filter((s) => s.status !== “CANCELLED”);
+const hallNames = […new Set(active.map((s) => HALLS.find((h) => h.id === s.hallId)?.name))];
+const pct = paymentPct(b);
+return (
+<tr key={b.id} className=“border-b border-stone-50 hover:bg-stone-50/60 cursor-pointer” onClick={() => ctx.openBooking(b.id)}>
+<td className="px-4 py-3 text-stone-500 text-xs font-mono">{b.id}</td>
+<td className="px-4 py-3 font-medium text-stone-900">{cust?.name}</td>
+<td className="px-4 py-3 text-stone-700">{b.eventType}</td>
+<td className="px-4 py-3 text-stone-600">{fmtDate(b.eventDate)}</td>
+<td className="px-4 py-3 text-stone-600 text-xs">{hallNames.join(”, “)} · {active.map((s) => SESSION_TYPES.find((x) => x.id === s.sessionId)?.name).join(”, “)}</td>
+<td className="px-4 py-3 font-medium text-stone-900">{fmtMoney(b.grandTotal)}</td>
+<td className="px-4 py-3">
+<div className="w-24 h-1.5 bg-stone-100 rounded-full overflow-hidden mb-1">
+<div className={`h-full rounded-full ${pct >= 100 ? "bg-emerald-500" : "bg-amber-500"}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+</div>
+<span className="text-[11px] text-stone-500">{pct}%</span>
+</td>
+<td className="px-4 py-3"><StatusBadge status={b.status} /></td>
+</tr>
+);
+})}
+</tbody>
+</table>
+{sorted.length === 0 && <EmptyState icon={BookOpen} title="No bookings" />}
+</Card>
+</div>
+);
+}
+
+// ============================================================================
+// BOOKING DETAIL
+// ============================================================================
+
+function BookingDetail({ ctx, bookingId, onBack }) {
+const booking = ctx.bookings.find((b) => b.id === bookingId);
+const [tab, setTab] = useState(“overview”);
+const [payOpen, setPayOpen] = useState(false);
+const [overrideOpen, setOverrideOpen] = useState(false);
+const [cancelOpen, setCancelOpen] = useState(false);
+
+if (!booking) return <EmptyState icon={BookOpen} title="Booking not found" />;
+
+const cust = ctx.customers.find((c) => c.id === booking.customerId);
+const pct = paymentPct(booking);
+const activeSessions = booking.bookingSessions.filter((s) => s.status !== “CANCELLED”);
+
+const recordPayment = (input) => {
+ctx.updateBooking(booking.id, (b) => {
+const payment = { id: uid(“PAY”), date: input.date, amount: Number(input.amount), method: input.method, reference: input.reference, receivedBy: CURRENT_USER.name, remarks: input.remarks };
+b.payments.push(payment);
+b.amountPaid = b.payments.reduce((s, p) => s + p.amount, 0);
+recalcBooking(b);
+const audit = [{ id: uid(“AUD”), user: CURRENT_USER.name, action: “PAYMENT_RECEIVED”, entity: b.id, oldValue: fmtMoney(b.amountPaid - payment.amount), newValue: fmtMoney(b.amountPaid), reason: payment.remarks, at: new Date().toISOString() }];
+const newPct = paymentPct(b);
+if (newPct >= 100 && b.status !== “CONFIRMED” && b.status !== “COMPLETED”) {
+b.status = “CONFIRMED”;
+b.bookingSessions.forEach((bs) => { if (bs.status !== “CANCELLED”) bs.status = “CONFIRMED”; });
+if (!b.beo) b.beo = makeBEO(b);
+if (!b.invoice) b.invoice = makeInvoice(b);
+audit.push({ id: uid(“AUD”), user: CURRENT_USER.name, action: “BOOKING_ACTIVATED”, entity: b.id, oldValue: “PART_PAID”, newValue: “CONFIRMED”, reason: “AUTO: 100% payment received”, at: new Date().toISOString() });
+ctx.showToast(“100% payment received — booking CONFIRMED, hall & session locked, BEO generated”, “success”);
+} else if (newPct > 0) {
+b.status = “PART_PAID”;
+b.bookingSessions.forEach((bs) => { if (bs.status !== “CANCELLED”) bs.status = “PAYMENT_PENDING”; });
+ctx.showToast(`Payment recorded — ${newPct}% paid`, “success”);
+}
+ctx.pushAudit(audit);
+return b;
+});
+setPayOpen(false);
+};
+
+const doOverride = (reason) => {
+ctx.updateBooking(booking.id, (b) => {
+b.status = “CONFIRMED”;
+b.bookingSessions.forEach((bs) => { if (bs.status !== “CANCELLED”) bs.status = “CONFIRMED”; });
+if (!b.beo) b.beo = makeBEO(b);
+if (!b.invoice) b.invoice = makeInvoice(b);
+ctx.pushAudit([{ id: uid(“AUD”), user: CURRENT_USER.name, action: “ADMIN_OVERRIDE_ACTIVATION”, entity: b.id, oldValue: “PART_PAID”, newValue: “CONFIRMED”, reason, at: new Date().toISOString() }]);
+return b;
+});
+ctx.showToast(“Booking activated via admin override”, “success”);
+setOverrideOpen(false);
+};
+
+const doCancel = (reason, chargePct) => {
+ctx.updateBooking(booking.id, (b) => {
+const cancellationCharge = Math.round(b.amountPaid * (chargePct / 100));
+const refundAmount = Math.max(0, b.amountPaid - cancellationCharge);
+b.status = “CANCELLED”;
+b.bookingSessions.forEach((bs) => { bs.status = “CANCELLED”; });
+b.cancellation = { id: uid(“CANC”), reason, cancelledBy: CURRENT_USER.name, cancelledAt: new Date().toISOString(), cancellationCharge, refundAmount, amountRetained: cancellationCharge };
+ctx.pushAudit([{ id: uid(“AUD”), user: CURRENT_USER.name, action: “BOOKING_CANCELLED”, entity: b.id, oldValue: b.status, newValue: “CANCELLED”, reason, at: new Date().toISOString() }]);
+return b;
+});
+ctx.showToast(“Booking cancelled, hall & session released, refund transaction created”, “success”);
+setCancelOpen(false);
+};
+
+const tabs = [“overview”, “menu”, “payments”, “beo”, “audit”];
+
+return (
+<div>
+<button onClick={onBack} className="flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-800 mb-4"><ArrowLeft size={13} /> Back to Bookings</button>
+
+```
+  <div className="flex items-start justify-between mb-5">
+    <div>
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-[11px] font-mono text-stone-400">{booking.id}</span>
+        <StatusBadge status={booking.status} />
+      </div>
+      <h2 className="font-serif text-2xl text-stone-900">{booking.eventType} — {cust?.name}</h2>
+      <div className="text-sm text-stone-500 mt-0.5">{fmtDate(booking.eventDate)} · {activeSessions.map((s) => SESSION_TYPES.find((x) => x.id === s.sessionId)?.name).join(" + ")}</div>
+    </div>
+    <div className="flex gap-2">
+      {booking.status !== "CANCELLED" && booking.status !== "COMPLETED" && pct < 100 && (
+        <>
+          <Btn variant="gold" size="sm" onClick={() => setPayOpen(true)}><CreditCard size={14} /> Record Payment</Btn>
+          {can(CURRENT_USER, "overridePayment") && <Btn variant="outline" size="sm" onClick={() => setOverrideOpen(true)}><Unlock size={14} /> Override Activate</Btn>}
+        </>
+      )}
+      {booking.status !== "CANCELLED" && <Btn variant="danger" size="sm" onClick={() => setCancelOpen(true)}><X size={14} /> Cancel Booking</Btn>}
+    </div>
+  </div>
+
+  {/* Payment progress strip */}
+  <Card className="p-4 mb-5">
+    <div className="flex items-center justify-between mb-2">
+      <div className="text-xs text-stone-500">Payment Progress</div>
+      <div className="text-xs font-medium text-stone-700">{fmtMoney(booking.amountPaid)} of {fmtMoney(booking.grandTotal)} ({pct}%)</div>
+    </div>
+    <div className="h-2.5 bg-stone-100 rounded-full overflow-hidden">
+      <div className={`h-full rounded-full transition-all ${pct >= 100 ? "bg-emerald-500" : "bg-amber-500"}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+    </div>
+    {pct < 100 && booking.status !== "CANCELLED" && (
+      <div className="flex items-center gap-1.5 mt-2 text-[11px] text-amber-700"><AlertTriangle size={12} /> Balance of {fmtMoney(booking.balanceDue)} due — booking activates automatically at 100% payment.</div>
+    )}
+  </Card>
+
+  <div className="flex gap-1 mb-5 border-b border-stone-200">
+    {tabs.map((t) => (
+      <button key={t} onClick={() => setTab(t)} className={`px-4 py-2.5 text-sm font-medium capitalize border-b-2 -mb-px transition-colors ${tab === t ? "border-amber-600 text-stone-900" : "border-transparent text-stone-400 hover:text-stone-600"}`}>
+        {t === "beo" ? "BEO" : t}
+      </button>
+    ))}
+  </div>
+
+  {tab === "overview" && <BookingOverviewTab booking={booking} cust={cust} />}
+  {tab === "menu" && <BookingMenuTab booking={booking} />}
+  {tab === "payments" && <BookingPaymentsTab booking={booking} />}
+  {tab === "beo" && <BookingBEOTab booking={booking} ctx={ctx} />}
+  {tab === "audit" && <BookingAuditTab booking={booking} ctx={ctx} />}
+
+  <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Record Payment">
+    <PaymentForm booking={booking} onSubmit={recordPayment} onCancel={() => setPayOpen(false)} />
+  </Modal>
+  <Modal open={overrideOpen} onClose={() => setOverrideOpen(false)} title="Admin Override — Activate Below 100%">
+    <OverrideForm booking={booking} onSubmit={doOverride} onCancel={() => setOverrideOpen(false)} />
+  </Modal>
+  <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel Booking">
+    <CancelForm booking={booking} onSubmit={doCancel} onCancel={() => setCancelOpen(false)} />
+  </Modal>
+</div>
+```
+
+);
+}
+
+function BookingOverviewTab({ booking, cust }) {
+const activeSessions = booking.bookingSessions.filter((s) => s.status !== “CANCELLED”);
+return (
+<div className="grid grid-cols-3 gap-5">
+<Card className="p-5 col-span-2">
+<h3 className="font-serif text-base text-stone-900 mb-4">Session Breakdown</h3>
+<table className="w-full text-sm">
+<thead>
+<tr className="text-left text-[11px] uppercase tracking-wide text-stone-400 border-b border-stone-100">
+<th className="pb-2 font-medium">Hall</th><th className="pb-2 font-medium">Session</th><th className="pb-2 font-medium">Pax</th><th className="pb-2 font-medium">Rate</th><th className="pb-2 font-medium text-right">Amount</th><th className="pb-2 font-medium">Status</th>
+</tr>
+</thead>
+<tbody>
+{activeSessions.map((s) => {
+const hall = HALLS.find((h) => h.id === s.hallId), sType = SESSION_TYPES.find((x) => x.id === s.sessionId);
+return (
+<tr key={s.id} className="border-b border-stone-50">
+<td className="py-2.5 font-medium text-stone-800">{hall?.name}</td>
+<td className="py-2.5 text-stone-600">{sType?.name}</td>
+<td className="py-2.5 text-stone-600">{s.pax}</td>
+<td className="py-2.5 text-stone-600">{fmtMoney(s.rate)}</td>
+<td className="py-2.5 text-right font-medium text-stone-900">{fmtMoney(s.amount)}</td>
+<td className="py-2.5"><StatusBadge status={s.status} /></td>
+</tr>
+);
+})}
+</tbody>
+</table>
+<div className="mt-5 pt-4 border-t border-stone-100 space-y-1.5 text-sm max-w-xs ml-auto">
+<div className="flex justify-between text-stone-600"><span>Subtotal</span><span>{fmtMoney(booking.subtotal)}</span></div>
+{booking.discountAmt > 0 && <div className="flex justify-between text-stone-600"><span>Discount ({booking.discountPct}%)</span><span>−{fmtMoney(booking.discountAmt)}</span></div>}
+<div className="flex justify-between text-stone-600"><span>Service Charge ({booking.serviceChargePct}%)</span><span>{fmtMoney(booking.serviceChargeAmt)}</span></div>
+<div className="flex justify-between text-stone-600"><span>GST ({booking.gstPct}%)</span><span>{fmtMoney(booking.gstAmt)}</span></div>
+<div className="flex justify-between font-semibold text-stone-900 text-base pt-1.5 border-t border-stone-100"><span>Grand Total</span><span>{fmtMoney(booking.grandTotal)}</span></div>
+</div>
+</Card>
+<Card className="p-5">
+<h3 className="font-serif text-base text-stone-900 mb-4">Client Details</h3>
+<div className="space-y-3 text-sm">
+<div className="flex items-center gap-2 text-stone-700"><Users size={14} className="text-stone-400" /> {cust?.name}</div>
+<div className="flex items-center gap-2 text-stone-600"><Phone size={14} className="text-stone-400" /> {cust?.mobile}</div>
+<div className="flex items-center gap-2 text-stone-600"><Mail size={14} className="text-stone-400" /> {cust?.email}</div>
+{cust?.company && <div className="flex items-center gap-2 text-stone-600"><Building2 size={14} className="text-stone-400" /> {cust.company}</div>}
+{booking.poNumber && <div className="text-xs text-stone-400 pt-2 border-t border-stone-100">PO Number: {booking.poNumber}</div>}
+{cust?.gstin && <div className="text-xs text-stone-400">GSTIN: {cust.gstin}</div>}
+</div>
+</Card>
+</div>
+);
+}
+
+function BookingMenuTab({ booking }) {
+const activeSessions = booking.bookingSessions.filter((s) => s.status !== “CANCELLED”);
+return (
+<div className="space-y-5">
+{activeSessions.map((s) => {
+const hall = HALLS.find((h) => h.id === s.hallId), sType = SESSION_TYPES.find((x) => x.id === s.sessionId);
+const grouped = {};
+s.menu.forEach((m) => { (grouped[m.category] = grouped[m.category] || []).push(m); });
+return (
+<Card key={s.id} className="p-5">
+<div className="flex items-center justify-between mb-4">
+<h3 className="font-serif text-base text-stone-900">{sType?.name} — {hall?.name}</h3>
+<div className="text-xs text-stone-500">{s.pax} pax · {fmtMoney(s.rate)}/pax</div>
+</div>
+{s.menu.length === 0 ? <EmptyState icon={UtensilsCrossed} title="No menu set yet" /> : (
+<div className="grid grid-cols-2 gap-x-8 gap-y-3">
+{Object.entries(grouped).map(([cat, items]) => (
+<div key={cat}>
+<div className="text-[11px] font-semibold uppercase tracking-wide text-amber-700 mb-1.5">{cat}</div>
+{items.map((it, i) => (
+<div key={i} className="flex items-center justify-between text-sm py-1 border-b border-stone-50">
+<div className="flex items-center gap-1.5">
+<span className={`h-2 w-2 rounded-full shrink-0 ${it.diet === "VEG" ? "bg-emerald-500" : it.diet === "JAIN" ? "bg-yellow-500" : "bg-rose-500"}`} />
+{it.item}
+</div>
+<span className="text-stone-400 text-xs">{it.qty} {it.unit}</span>
+</div>
+))}
+</div>
+))}
+</div>
+)}
+</Card>
+);
+})}
+</div>
+);
+}
+
+function BookingPaymentsTab({ booking }) {
+return (
+<Card className="overflow-hidden">
+<table className="w-full text-sm">
+<thead>
+<tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+<th className="px-4 py-3 font-medium">Payment ID</th><th className="px-4 py-3 font-medium">Date</th><th className="px-4 py-3 font-medium">Method</th><th className="px-4 py-3 font-medium">Reference</th><th className="px-4 py-3 font-medium">Received By</th><th className="px-4 py-3 font-medium text-right">Amount</th>
+</tr>
+</thead>
+<tbody>
+{booking.payments.map((p) => (
+<tr key={p.id} className="border-b border-stone-50">
+<td className="px-4 py-3 font-mono text-xs text-stone-500">{p.id}</td>
+<td className="px-4 py-3 text-stone-600">{fmtDate(p.date)}</td>
+<td className="px-4 py-3 text-stone-600">{p.method.replace(”_”, “ “)}</td>
+<td className="px-4 py-3 text-stone-500 text-xs">{p.reference || “—”}</td>
+<td className="px-4 py-3 text-stone-600">{p.receivedBy}</td>
+<td className="px-4 py-3 text-right font-medium text-stone-900">{fmtMoney(p.amount)}</td>
+</tr>
+))}
+</tbody>
+</table>
+{booking.payments.length === 0 && <EmptyState icon={Receipt} title="No payments recorded yet" />}
+<div className="px-4 py-3 bg-stone-50/60 flex justify-between text-sm border-t border-stone-100">
+<span className="text-stone-500">Total Paid</span>
+<span className="font-semibold text-stone-900">{fmtMoney(booking.amountPaid)}</span>
+</div>
+</Card>
+);
+}
+
+function BookingBEOTab({ booking, ctx }) {
+if (!booking.beo) return <EmptyState icon={UtensilsCrossed} title="BEO not yet generated" sub="The Banquet Event Order is generated automatically once the booking reaches 100% payment (or is activated via admin override)." />;
+const beo = booking.beo;
+return (
+<Card className="p-6">
+<div className="flex items-start justify-between mb-6 pb-4 border-b border-stone-100">
+<div>
+<div className="text-[11px] text-amber-700 font-semibold uppercase tracking-wide">Banquet Event Order</div>
+<div className="font-serif text-xl text-stone-900">{beo.beoNo}</div>
+<div className="text-xs text-stone-400">Generated {fmtDateTime(beo.generatedAt)}</div>
+</div>
+<div className="flex gap-2">
+<Btn variant="outline" size="sm"><Printer size={14} /> Print</Btn>
+<Btn variant="outline" size="sm"><Download size={14} /> PDF</Btn>
+</div>
+</div>
+<div className="grid grid-cols-2 gap-6 text-sm mb-6">
+<div><div className="text-[11px] uppercase text-stone-400 mb-1">Setup Style</div><div className="text-stone-700">{beo.setupStyle}</div></div>
+<div><div className="text-[11px] uppercase text-stone-400 mb-1">Stage / Podium / Dance Floor</div><div className="text-stone-700">{beo.stage} · {beo.podium} · {beo.danceFloor}</div></div>
+<div><div className="text-[11px] uppercase text-stone-400 mb-1">AV Requirements</div><div className="text-stone-700">{beo.avRequirements.join(”, “)}</div></div>
+<div><div className="text-[11px] uppercase text-stone-400 mb-1">Decoration</div><div className="text-stone-700">{beo.decoration}</div></div>
+</div>
+<div className="grid grid-cols-2 gap-4 mb-6">
+{[
+{ label: “Kitchen”, icon: ChefHat, text: beo.kitchenInstructions },
+{ label: “Housekeeping”, icon: Home, text: beo.housekeepingInstructions },
+{ label: “Engineering”, icon: Wrench, text: beo.engineeringInstructions },
+{ label: “Security”, icon: ShieldCheck, text: beo.securityInstructions },
+].map((d) => (
+<div key={d.label} className="p-3 rounded-lg bg-stone-50 text-xs">
+<div className="flex items-center gap-1.5 font-semibold text-stone-700 mb-1"><d.icon size={13} /> {d.label}</div>
+<div className="text-stone-500">{d.text}</div>
+</div>
+))}
+</div>
+<div>
+<div className="text-[11px] uppercase text-stone-400 mb-2">Department Sign-off</div>
+<div className="grid grid-cols-4 gap-2">
+{beo.signoffs.map((so) => (
+<div key={so.department} className={`p-2.5 rounded-lg border text-center text-xs ${so.status === "SIGNED" ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-stone-50 border-stone-200 text-stone-500"}`}>
+<div className="font-medium">{so.department}</div>
+<div className="text-[10px] mt-0.5">{so.status}</div>
+</div>
+))}
+</div>
+</div>
+</Card>
+);
+}
+
+function BookingAuditTab({ booking, ctx }) {
+const entries = ctx.auditLogs.filter((a) => a.entity === booking.id);
+return (
+<Card className="overflow-hidden">
+<table className="w-full text-sm">
+<thead>
+<tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+<th className="px-4 py-3 font-medium">Action</th><th className="px-4 py-3 font-medium">User</th><th className="px-4 py-3 font-medium">Old → New</th><th className="px-4 py-3 font-medium">Reason</th><th className="px-4 py-3 font-medium">When</th>
+</tr>
+</thead>
+<tbody>
+{entries.map((a) => (
+<tr key={a.id} className="border-b border-stone-50">
+<td className="px-4 py-3 font-medium text-stone-800">{a.action.replace(/_/g, “ “)}</td>
+<td className="px-4 py-3 text-stone-600">{a.user}</td>
+<td className="px-4 py-3 text-stone-500 text-xs">{a.oldValue} → {a.newValue}</td>
+<td className="px-4 py-3 text-stone-500 text-xs">{a.reason || “—”}</td>
+<td className="px-4 py-3 text-stone-400 text-xs">{fmtDateTime(a.at)}</td>
+</tr>
+))}
+</tbody>
+</table>
+{entries.length === 0 && <EmptyState icon={ShieldCheck} title="No audit entries for this booking" />}
+</Card>
+);
+}
+
+function PaymentForm({ booking, onSubmit, onCancel }) {
+const [amount, setAmount] = useState(booking.balanceDue);
+const [method, setMethod] = useState(“BANK_TRANSFER”);
+const [reference, setReference] = useState(””);
+const [remarks, setRemarks] = useState(””);
+const resultPct = booking.grandTotal ? Math.min(100, Math.round(((booking.amountPaid + Number(amount || 0)) / booking.grandTotal) * 1000) / 10) : 0;
+
+return (
+<div className="space-y-4">
+<div className="grid grid-cols-2 gap-3 text-sm p-3 rounded-lg bg-stone-50">
+<div><div className="text-[10px] uppercase text-stone-400">Grand Total</div><div className="font-medium">{fmtMoney(booking.grandTotal)}</div></div>
+<div><div className="text-[10px] uppercase text-stone-400">Balance Due</div><div className="font-medium text-rose-600">{fmtMoney(booking.balanceDue)}</div></div>
+</div>
+<Field label="Amount (₹)"><input type=“number” className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+<Field label="Payment Method">
+<select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value)}>
+{[“CASH”, “CARD”, “UPI”, “BANK_TRANSFER”, “CHEQUE”, “OTHER”].map((m) => <option key={m} value={m}>{m.replace(”_”, “ “)}</option>)}
+</select>
+</Field>
+<Field label="Reference Number"><input className={inputCls} value={reference} onChange={(e) => setReference(e.target.value)} placeholder=“Transaction / cheque ref” /></Field>
+<Field label="Remarks"><input className={inputCls} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+{resultPct >= 100 && (
+<div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium"><Sparkles size={14} /> This payment will reach 100% — booking will auto-activate, hall & session lock, and BEO will generate.</div>
+)}
+<div className="flex justify-end gap-2 pt-2">
+<Btn variant="outline" onClick={onCancel}>Cancel</Btn>
+<Btn variant=“gold” onClick={() => onSubmit({ date: todayISO(), amount, method, reference, remarks })} disabled={!amount || amount <= 0}>Record Payment</Btn>
+</div>
+</div>
+);
+}
+
+function OverrideForm({ booking, onSubmit, onCancel }) {
+const [reason, setReason] = useState(””);
+return (
+<div className="space-y-4">
+<div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 text-amber-800 text-xs"><AlertTriangle size={14} className="shrink-0" /> Activating below 100% payment requires management authorization. This action is fully logged in the audit trail.</div>
+<Field label="Authorized By"><input className={inputCls} value={CURRENT_USER.name} disabled /></Field>
+<Field label="Reason for Override"><textarea className={inputCls} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder=“e.g. Corporate client, PO-backed, balance due on completion per contract” /></Field>
+<div className="flex justify-end gap-2 pt-2">
+<Btn variant="outline" onClick={onCancel}>Cancel</Btn>
+<Btn variant=“danger” onClick={() => onSubmit(reason)} disabled={!reason.trim()}>Confirm Override Activation</Btn>
+</div>
+</div>
+);
+}
+
+function CancelForm({ booking, onSubmit, onCancel }) {
+const [reason, setReason] = useState(””);
+const [chargePct, setChargePct] = useState(30);
+const cancellationCharge = Math.round(booking.amountPaid * (chargePct / 100));
+const refund = booking.amountPaid - cancellationCharge;
+return (
+<div className="space-y-4">
+<Field label="Cancellation Reason"><textarea className={inputCls} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+<Field label={`Cancellation Charge (% of paid amount): ${chargePct}%`}>
+<input type=“range” min=“0” max=“100” value={chargePct} onChange={(e) => setChargePct(Number(e.target.value))} className=“w-full accent-amber-600” />
+</Field>
+<div className="grid grid-cols-3 gap-3 text-sm p-3 rounded-lg bg-stone-50">
+<div><div className="text-[10px] uppercase text-stone-400">Paid</div><div className="font-medium">{fmtMoney(booking.amountPaid)}</div></div>
+<div><div className="text-[10px] uppercase text-stone-400">Retained</div><div className="font-medium text-rose-600">{fmtMoney(cancellationCharge)}</div></div>
+<div><div className="text-[10px] uppercase text-stone-400">Refund</div><div className="font-medium text-emerald-600">{fmtMoney(refund)}</div></div>
+</div>
+<div className="flex justify-end gap-2 pt-2">
+<Btn variant="outline" onClick={onCancel}>Back</Btn>
+<Btn variant=“danger” onClick={() => onSubmit(reason, chargePct)} disabled={!reason.trim()}>Confirm Cancellation</Btn>
+</div>
+</div>
+);
+}
+
+// ============================================================================
+// BOOKING WIZARD — Enquiry→Customer→Event→Hall→Session→Pax→Rate→Menu→Services→
+// Discount→Service Charge→GST→Grand Total→Quotation→Hold
+// ============================================================================
+
+function BookingWizard({ open, onClose, ctx }) {
+const steps = [“Customer”, “Event”, “Hall & Sessions”, “Menu”, “Pricing”, “Review”];
+const [step, setStep] = useState(0);
+const [form, setForm] = useState(null);
+
+useEffect(() => { if (open) { setStep(0); setForm(freshForm()); } }, [open]);
+
+function freshForm() {
+return {
+customerName: “”, mobile: “”, email: “”, company: “”, gstin: “”, billingAddress: “”, poNumber: “”, contactPerson: “”,
+eventType: “Wedding”, eventDate: addDays(todayISO(), 14),
+hallId: “HALL-1”,
+sessions: {}, // { sessionId: { selected, pax, rate, menu:[] } }
+discountPct: 0, serviceChargePct: ctx.hotelConfig.serviceChargePct, gstPct: ctx.hotelConfig.gstPct,
+};
+}
+
+if (!open || !form) return null;
+const set = (k, v) => setForm((f) => ({ …f, [k]: v }));
+const hall = HALLS.find((h) => h.id === form.hallId);
+
+const selectedSessionIds = Object.keys(form.sessions).filter((k) => form.sessions[k].selected);
+const conflicts = selectedSessionIds.map((sid) => ({ sid, …checkAvailability(ctx.bookings, form.hallId, sid, form.eventDate) })).filter((c) => !c.available);
+
+const subtotal = selectedSessionIds.reduce((sum, sid) => {
+const s = form.sessions[sid];
+return sum + (Number(s.pax) || 0) * (Number(s.rate) || 0);
+}, 0);
+const discountAmt = Math.round((subtotal * (form.discountPct || 0)) / 100);
+const taxable = subtotal - discountAmt;
+const serviceChargeAmt = Math.round((taxable * (form.serviceChargePct || 0)) / 100);
+const gstAmt = Math.round(((taxable + serviceChargeAmt) * (form.gstPct || 0)) / 100);
+const grandTotal = taxable + serviceChargeAmt + gstAmt;
+
+const canProceed = () => {
+if (step === 0) return form.customerName.trim() && form.mobile.trim();
+if (step === 1) return !!form.eventDate;
+if (step === 2) return selectedSessionIds.length > 0 && conflicts.length === 0 && selectedSessionIds.every((sid) => Number(form.sessions[sid].pax) > 0 && Number(form.sessions[sid].rate) > 0);
+return true;
+};
+
+const toggleSession = (sType) => {
+setForm((f) => {
+const existing = f.sessions[sType.id];
+const wasSelected = existing?.selected;
+return {
+…f,
+sessions: {
+…f.sessions,
+[sType.id]: wasSelected
+? { …existing, selected: false }
+: { selected: true, pax: existing?.pax || hall.minPax, rate: existing?.rate || sType.defaultRate, menu: existing?.menu || [] },
+},
+};
+});
+};
+
+const updateSession = (sid, patch) => setForm((f) => ({ …f, sessions: { …f.sessions, [sid]: { …f.sessions[sid], …patch } } }));
+
+const addMenuItem = (sid, category, item) => {
+const s = form.sessions[sid];
+updateSession(sid, { menu: […s.menu, { category, item: item.name, diet: item.diet, qty: s.pax, unit: “plate” }] });
+};
+const removeMenuItem = (sid, idx) => {
+const s = form.sessions[sid];
+updateSession(sid, { menu: s.menu.filter((_, i) => i !== idx) });
+};
+
+const createBooking = (activate) => {
+if (conflicts.length > 0) { ctx.showToast(“SESSION ALREADY BOOKED — resolve conflicts first”, “error”); return; }
+let cust = ctx.customers.find((c) => c.mobile === form.mobile);
+if (!cust) {
+cust = { id: uid(“CUST”), name: form.customerName, mobile: form.mobile, email: form.email, company: form.company || null, gstin: form.gstin, billingAddress: form.billingAddress };
+ctx.setCustomers((prev) => [cust, …prev]);
+}
+const holdExpiresAt = new Date(Date.now() + Number(ctx.hotelConfig.holdDurationHours) * 3600000).toISOString();
+const bookingSessions = selectedSessionIds.map((sid) => {
+const s = form.sessions[sid];
+return { id: uid(“BS”), hallId: form.hallId, sessionId: sid, date: form.eventDate, pax: Number(s.pax), rate: Number(s.rate), amount: Number(s.pax) * Number(s.rate), status: “HOLD”, menu: s.menu, kitchenStatus: “NOT_STARTED”, holdExpiresAt };
+});
+const booking = {
+id: uid(“BKG”), customerId: cust.id, companyId: form.company || null, eventType: form.eventType, eventDate: form.eventDate,
+poNumber: form.poNumber, contactPerson: form.contactPerson || form.customerName, status: “HOLD”,
+bookingSessions, discountPct: Number(form.discountPct) || 0, serviceChargePct: Number(form.serviceChargePct), gstPct: Number(form.gstPct),
+subtotal: 0, discountAmt: 0, serviceChargeAmt: 0, gstAmt: 0, grandTotal: 0, payments: [], amountPaid: 0, balanceDue: 0,
+beo: null, invoice: null, cancellation: null, createdBy: CURRENT_USER.name, createdAt: new Date().toISOString(),
+};
+recalcBooking(booking);
+ctx.addBooking(booking);
+ctx.pushAudit([{ id: uid(“AUD”), user: CURRENT_USER.name, action: “HOLD_CREATED”, entity: booking.id, oldValue: “”, newValue: `HOLD ${ctx.hotelConfig.holdDurationHours}h`, reason: “”, at: new Date().toISOString() }]);
+ctx.showToast(`Booking ${booking.id} created — on ${ctx.hotelConfig.holdDurationHours}h HOLD. Record payment to activate.`, “success”);
+onClose();
+ctx.openBooking(booking.id);
+};
+
+return (
+<Modal open={open} onClose={onClose} title="New Booking" wide>
+<div className="flex items-center gap-1 mb-6 -mt-1">
+{steps.map((s, i) => (
+<React.Fragment key={s}>
+<div className={`flex items-center gap-1.5 text-xs font-medium ${i === step ? "text-amber-700" : i < step ? "text-stone-400" : "text-stone-300"}`}>
+<div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] ${i === step ? "bg-amber-600 text-white" : i < step ? "bg-stone-300 text-white" : "bg-stone-100 text-stone-400"}`}>
+{i < step ? <Check size={11} /> : i + 1}
+</div>
+{s}
+</div>
+{i < steps.length - 1 && <div className="flex-1 h-px bg-stone-200 mx-1" />}
+</React.Fragment>
+))}
+</div>
+
+```
+  {step === 0 && (
+    <div className="grid grid-cols-2 gap-4">
+      <Field label="Customer Name"><input className={inputCls} value={form.customerName} onChange={(e) => set("customerName", e.target.value)} /></Field>
+      <Field label="Mobile"><input className={inputCls} value={form.mobile} onChange={(e) => set("mobile", e.target.value)} /></Field>
+      <Field label="Email"><input className={inputCls} value={form.email} onChange={(e) => set("email", e.target.value)} /></Field>
+      <Field label="Company (optional)"><input className={inputCls} value={form.company} onChange={(e) => set("company", e.target.value)} /></Field>
+      <Field label="GSTIN (optional)"><input className={inputCls} value={form.gstin} onChange={(e) => set("gstin", e.target.value)} /></Field>
+      <Field label="PO Number (optional)"><input className={inputCls} value={form.poNumber} onChange={(e) => set("poNumber", e.target.value)} /></Field>
+      <Field label="Billing Address" hint="Used on the tax invoice"><input className={inputCls} value={form.billingAddress} onChange={(e) => set("billingAddress", e.target.value)} /></Field>
+      <Field label="On-site Contact Person"><input className={inputCls} value={form.contactPerson} onChange={(e) => set("contactPerson", e.target.value)} /></Field>
+    </div>
+  )}
+
+  {step === 1 && (
+    <div className="grid grid-cols-2 gap-4">
+      <Field label="Event Type">
+        <select className={inputCls} value={form.eventType} onChange={(e) => set("eventType", e.target.value)}>
+          {EVENT_TYPES.map((t) => <option key={t}>{t}</option>)}
+        </select>
+      </Field>
+      <Field label="Event Date"><input type="date" className={inputCls} value={form.eventDate} onChange={(e) => set("eventDate", e.target.value)} /></Field>
+    </div>
+  )}
+
+  {step === 2 && (
+    <div>
+      <Field label="Select Hall">
+        <div className="grid grid-cols-4 gap-2 mb-4">
+          {HALLS.filter((h) => h.active).map((h) => (
+            <button key={h.id} onClick={() => set("hallId", h.id)} className={`p-3 rounded-lg border text-left ${form.hallId === h.id ? "border-amber-500 bg-amber-50" : "border-stone-200 hover:border-stone-300"}`}>
+              <div className="text-sm font-medium text-stone-800">{h.name}</div>
+              <div className="text-[11px] text-stone-400">Cap. {h.maxCapacity} · {h.hallType}</div>
+            </button>
+          ))}
+        </div>
+      </Field>
+      <div className="text-xs text-stone-500 mb-3">{hall.name}: capacity {hall.maxCapacity}, base rate {fmtMoney(hall.baseRate)}{isWeekend(form.eventDate) ? ` (weekend rate ${fmtMoney(hall.weekendRate)} applies)` : ""}</div>
+
+      <div className="space-y-3">
+        {SESSION_TYPES.filter((s) => hall.sessions.includes(s.id)).map((sType) => {
+          const s = form.sessions[sType.id];
+          const avail = checkAvailability(ctx.bookings, form.hallId, sType.id, form.eventDate);
+          const selected = s?.selected;
+          return (
+            <div key={sType.id} className={`p-3.5 rounded-lg border ${selected ? "border-amber-300 bg-amber-50/40" : "border-stone-200"} ${!avail.available ? "opacity-60" : ""}`}>
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked={!!selected} disabled={!avail.available} onChange={() => toggleSession(sType)} className="accent-amber-600 h-4 w-4" />
+                  <div>
+                    <div className="text-sm font-medium text-stone-800">{sType.name} <span className="text-stone-400 font-normal text-xs">{sType.startTime}–{sType.endTime}</span></div>
+                  </div>
+                </label>
+                {!avail.available ? (
+                  <span className="text-[11px] font-medium text-rose-600 flex items-center gap-1"><AlertTriangle size={12} /> SESSION ALREADY BOOKED</span>
+                ) : (
+                  <StatusBadge status="AVAILABLE" />
+                )}
+              </div>
+              {!avail.available && (
+                <div className="mt-2 text-[11px] text-rose-500 pl-6">Booked by {ctx.customers.find((c) => c.id === avail.conflict.customerId)?.name} ({avail.conflict.id}) — {avail.conflictSession.pax} pax</div>
+              )}
+              {selected && avail.available && (
+                <div className="grid grid-cols-3 gap-3 mt-3 pl-6">
+                  <Field label="Pax">
+                    <input type="number" className={inputCls} value={s.pax} min={hall.minPax} max={hall.maxCapacity}
+                      onChange={(e) => updateSession(sType.id, { pax: e.target.value })} />
+                  </Field>
+                  <Field label="Rate / Pax (₹)"><input type="number" className={inputCls} value={s.rate} onChange={(e) => updateSession(sType.id, { rate: e.target.value })} /></Field>
+                  <Field label="Session Amount"><div className={inputCls + " bg-stone-50 font-medium"}>{fmtMoney((Number(s.pax) || 0) * (Number(s.rate) || 0))}</div></Field>
+                  {Number(s.pax) > hall.maxCapacity && <div className="col-span-3 text-[11px] text-rose-600">Exceeds hall capacity of {hall.maxCapacity}</div>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
+  {step === 3 && (
+    <div className="space-y-5">
+      {selectedSessionIds.length === 0 && <EmptyState icon={UtensilsCrossed} title="No sessions selected" />}
+      {selectedSessionIds.map((sid) => {
+        const sType = SESSION_TYPES.find((x) => x.id === sid);
+        const s = form.sessions[sid];
+        return (
+          <div key={sid} className="p-4 rounded-lg border border-stone-200">
+            <div className="flex items-center justify-between mb-3">
+              <div className="font-medium text-sm text-stone-800">{sType.name} Menu <span className="text-stone-400 font-normal">({s.pax} pax)</span></div>
+              <span className="text-xs text-stone-400">{s.menu.length} items added</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {MENU_CATEGORIES.map((cat) => (
+                <MenuCatPicker key={cat} category={cat} onAdd={(item) => addMenuItem(sid, cat, item)} />
+              ))}
+            </div>
+            {s.menu.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {s.menu.map((m, i) => (
+                  <span key={i} className="inline-flex items-center gap-1 bg-stone-100 text-stone-700 text-xs px-2.5 py-1 rounded-full">
+                    <span className={`h-1.5 w-1.5 rounded-full ${m.diet === "VEG" ? "bg-emerald-500" : m.diet === "JAIN" ? "bg-yellow-500" : "bg-rose-500"}`} />
+                    {m.item}
+                    <button onClick={() => removeMenuItem(sid, i)} className="text-stone-400 hover:text-rose-600"><X size={11} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  )}
+
+  {step === 4 && (
+    <div className="grid grid-cols-2 gap-6">
+      <div className="space-y-4">
+        <Field label="Discount %"><input type="number" className={inputCls} value={form.discountPct} onChange={(e) => set("discountPct", e.target.value)} /></Field>
+        <Field label="Service Charge %"><input type="number" className={inputCls} value={form.serviceChargePct} onChange={(e) => set("serviceChargePct", e.target.value)} /></Field>
+        <Field label="GST %"><input type="number" className={inputCls} value={form.gstPct} onChange={(e) => set("gstPct", e.target.value)} /></Field>
+      </div>
+      <div className="p-4 rounded-lg bg-stone-50 space-y-2 text-sm h-fit">
+        <div className="flex justify-between text-stone-600"><span>Subtotal</span><span>{fmtMoney(subtotal)}</span></div>
+        <div className="flex justify-between text-stone-600"><span>Discount</span><span>−{fmtMoney(discountAmt)}</span></div>
+        <div className="flex justify-between text-stone-600"><span>Service Charge</span><span>{fmtMoney(serviceChargeAmt)}</span></div>
+        <div className="flex justify-between text-stone-600"><span>GST</span><span>{fmtMoney(gstAmt)}</span></div>
+        <div className="flex justify-between font-semibold text-stone-900 text-base pt-2 border-t border-stone-200"><span>Grand Total</span><span>{fmtMoney(grandTotal)}</span></div>
+      </div>
+    </div>
+  )}
+
+  {step === 5 && (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 text-sm p-4 rounded-lg bg-stone-50">
+        <div><div className="text-[10px] uppercase text-stone-400">Client</div><div className="font-medium">{form.customerName}</div></div>
+        <div><div className="text-[10px] uppercase text-stone-400">Event</div><div className="font-medium">{form.eventType} · {fmtDate(form.eventDate)}</div></div>
+        <div><div className="text-[10px] uppercase text-stone-400">Hall</div><div className="font-medium">{hall.name}</div></div>
+        <div><div className="text-[10px] uppercase text-stone-400">Sessions</div><div className="font-medium">{selectedSessionIds.map((sid) => SESSION_TYPES.find((x) => x.id === sid).name).join(" + ")}</div></div>
+      </div>
+      <div className="flex justify-between items-center p-4 rounded-lg bg-amber-50 border border-amber-200">
+        <span className="text-sm font-medium text-amber-900">Grand Total</span>
+        <span className="text-xl font-serif text-amber-900">{fmtMoney(grandTotal)}</span>
+      </div>
+      <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-50 text-blue-700 text-xs"><Clock size={14} className="shrink-0" /> This booking will be placed on a {ctx.hotelConfig.holdDurationHours}-hour HOLD upon creation. Record payment afterward — the booking activates automatically once 100% of the grand total is received.</div>
+    </div>
+  )}
+
+  <div className="flex justify-between pt-6 mt-2 border-t border-stone-100">
+    <Btn variant="outline" onClick={() => (step === 0 ? onClose() : setStep(step - 1))}><ArrowLeft size={14} /> {step === 0 ? "Cancel" : "Back"}</Btn>
+    {step < steps.length - 1 ? (
+      <Btn variant="gold" onClick={() => setStep(step + 1)} disabled={!canProceed()}>Next <ArrowRight size={14} /></Btn>
+    ) : (
+      <Btn variant="gold" onClick={() => createBooking()}>Create Booking & Hold <Check size={14} /></Btn>
+    )}
+  </div>
+</Modal>
+```
+
+);
+}
+
+function MenuCatPicker({ category, onAdd }) {
+const [open, setOpen] = useState(false);
+return (
+<div className="relative">
+<button onClick={() => setOpen((o) => !o)} className=“px-2.5 py-1 rounded-full text-xs font-medium border border-stone-200 text-stone-600 hover:border-amber-400 flex items-center gap-1”>
+{category} <ChevronDown size={11} />
+</button>
+{open && (
+<div className="absolute z-20 top-full left-0 mt-1 bg-white border border-stone-200 rounded-lg shadow-lg py-1 w-48">
+{MENU_LIBRARY[category].map((item) => (
+<button key={item.name} onClick={() => { onAdd(item); setOpen(false); }} className=“w-full text-left px-3 py-1.5 text-xs hover:bg-stone-50 flex items-center gap-1.5”>
+<span className={`h-1.5 w-1.5 rounded-full ${item.diet === "VEG" ? "bg-emerald-500" : item.diet === "JAIN" ? "bg-yellow-500" : "bg-rose-500"}`} />
+{item.name}
+</button>
+))}
+</div>
+)}
+</div>
+);
+}
+
+// ============================================================================
+// HALLS
+// ============================================================================
+
+function HallsView({ ctx }) {
+const [selected, setSelected] = useState(null);
+return (
+<div>
+<SectionTitle eyebrow="Configuration" title="Hall Master" />
+<div className="grid grid-cols-2 gap-4">
+{HALLS.map((h) => (
+<Card key={h.id} className=“p-5 cursor-pointer hover:border-amber-300 transition-colors” onClick={() => setSelected(h)}>
+<div className="flex items-start justify-between mb-3">
+<div>
+<h3 className="font-serif text-lg text-stone-900">{h.name}</h3>
+<div className="text-xs text-stone-400">{h.hallType} · {h.floor} · {h.area.toLocaleString()} sq.ft</div>
+</div>
+<span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${h.active ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>{h.active ? “Active” : “Inactive”}</span>
+</div>
+<div className="grid grid-cols-4 gap-2 text-center mb-3">
+{[[“Seating”, h.seating], [“Theatre”, h.theatre], [“Banquet”, h.banquet], [“Cocktail”, h.cocktail]].map(([label, val]) => (
+<div key={label} className="p-2 rounded-lg bg-stone-50">
+<div className="text-sm font-semibold text-stone-800">{val}</div>
+<div className="text-[10px] text-stone-400">{label}</div>
+</div>
+))}
+</div>
+<div className="flex items-center gap-1.5 flex-wrap">
+{h.sessions.map((sid) => <span key={sid} className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">{SESSION_TYPES.find((s) => s.id === sid)?.name}</span>)}
+</div>
+<div className="flex justify-between text-xs text-stone-500 mt-3 pt-3 border-t border-stone-100">
+<span>Base {fmtMoney(h.baseRate)}</span><span>Weekend {fmtMoney(h.weekendRate)}</span><span>Holiday {fmtMoney(h.holidayRate)}</span>
+</div>
+</Card>
+))}
+</div>
+
+```
+  <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.name} wide>
+    {selected && (
+      <div className="grid grid-cols-2 gap-4 text-sm">
+        {[["Max Capacity", selected.maxCapacity], ["Min Pax", selected.minPax], ["Area (sq.ft)", selected.area], ["Floor", selected.floor],
+          ["Seating", selected.seating], ["Theatre", selected.theatre], ["Classroom", selected.classroom], ["U-Shape", selected.uShape],
+          ["Boardroom", selected.boardroom], ["Banquet", selected.banquet], ["Cocktail", selected.cocktail]].map(([label, val]) => (
+          <div key={label} className="flex justify-between p-2.5 rounded-lg bg-stone-50"><span className="text-stone-500">{label}</span><span className="font-medium text-stone-800">{val}</span></div>
+        ))}
+      </div>
+    )}
+  </Modal>
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// CUSTOMERS
+// ============================================================================
+
+function CustomersView({ ctx }) {
+const { customers, bookings } = ctx;
+const [selected, setSelected] = useState(null);
+
+const custStats = (custId) => {
+const custBookings = bookings.filter((b) => b.customerId === custId);
+const revenue = custBookings.filter((b) => b.status !== “CANCELLED” && b.status !== “DRAFT”).reduce((s, b) => s + b.grandTotal, 0);
+const outstanding = custBookings.reduce((s, b) => s + (b.status !== “CANCELLED” ? b.balanceDue : 0), 0);
+const pax = custBookings.reduce((s, b) => s + b.bookingSessions.filter((x) => x.status !== “CANCELLED”).reduce((s2, x) => s2 + x.pax, 0), 0);
+return { custBookings, revenue, outstanding, pax };
+};
+
+return (
+<div>
+<SectionTitle eyebrow="CRM" title="Customers" />
+<Card className="overflow-hidden">
+<table className="w-full text-sm">
+<thead>
+<tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+<th className="px-4 py-3 font-medium">Name</th><th className="px-4 py-3 font-medium">Contact</th><th className="px-4 py-3 font-medium">Company</th><th className="px-4 py-3 font-medium">Bookings</th><th className="px-4 py-3 font-medium">Revenue</th><th className="px-4 py-3 font-medium">Outstanding</th>
+</tr>
+</thead>
+<tbody>
+{customers.map((c) => {
+const { custBookings, revenue, outstanding } = custStats(c.id);
+return (
+<tr key={c.id} className=“border-b border-stone-50 hover:bg-stone-50/60 cursor-pointer” onClick={() => setSelected(c)}>
+<td className="px-4 py-3 font-medium text-stone-900">{c.name}</td>
+<td className="px-4 py-3 text-stone-500 text-xs">{c.mobile}<br />{c.email}</td>
+<td className="px-4 py-3 text-stone-600">{c.company || “—”}</td>
+<td className="px-4 py-3 text-stone-600">{custBookings.length}</td>
+<td className="px-4 py-3 font-medium text-stone-900">{fmtMoney(revenue)}</td>
+<td className="px-4 py-3">{outstanding > 0 ? <span className="text-rose-600 font-medium">{fmtMoney(outstanding)}</span> : <span className="text-stone-400">—</span>}</td>
+</tr>
+);
+})}
+</tbody>
+</table>
+</Card>
+
+```
+  <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.name} wide>
+    {selected && (() => {
+      const { custBookings, revenue, outstanding, pax } = custStats(selected.id);
+      return (
+        <div>
+          <div className="grid grid-cols-4 gap-3 mb-5">
+            <div className="p-3 rounded-lg bg-stone-50 text-center"><div className="text-lg font-semibold text-stone-900">{custBookings.length}</div><div className="text-[11px] text-stone-400">Bookings</div></div>
+            <div className="p-3 rounded-lg bg-stone-50 text-center"><div className="text-lg font-semibold text-stone-900">{pax}</div><div className="text-[11px] text-stone-400">Total Pax</div></div>
+            <div className="p-3 rounded-lg bg-stone-50 text-center"><div className="text-lg font-semibold text-emerald-700">{fmtMoney(revenue)}</div><div className="text-[11px] text-stone-400">Revenue</div></div>
+            <div className="p-3 rounded-lg bg-stone-50 text-center"><div className="text-lg font-semibold text-rose-600">{fmtMoney(outstanding)}</div><div className="text-[11px] text-stone-400">Outstanding</div></div>
+          </div>
+          <div className="space-y-2">
+            {custBookings.map((b) => (
+              <div key={b.id} className="flex items-center justify-between p-3 rounded-lg border border-stone-100 hover:border-amber-200 cursor-pointer" onClick={() => { setSelected(null); ctx.openBooking(b.id); }}>
+                <div>
+                  <div className="text-sm font-medium text-stone-800">{b.eventType} · {fmtDate(b.eventDate)}</div>
+                  <div className="text-xs text-stone-400">{b.id}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium">{fmtMoney(b.grandTotal)}</span>
+                  <StatusBadge status={b.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    })()}
+  </Modal>
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// BEO & KITCHEN
+// ============================================================================
+
+function BeoKitchenView({ ctx }) {
+const withBeo = ctx.bookings.filter((b) => b.beo);
+const [selected, setSelected] = useState(null);
+
+const setKitchenStatus = (bookingId, sessionId, status) => {
+ctx.updateBooking(bookingId, (b) => {
+b.bookingSessions = b.bookingSessions.map((s) => (s.id === sessionId ? { …s, kitchenStatus: status } : s));
+return b;
+});
+};
+
+return (
+<div>
+<SectionTitle eyebrow="Kitchen" title="BEO & Kitchen Function Sheets" />
+<div className="grid grid-cols-2 gap-4">
+{withBeo.map((b) => {
+const cust = ctx.customers.find((c) => c.id === b.customerId);
+const active = b.bookingSessions.filter((s) => s.status !== “CANCELLED”);
+return (
+<Card key={b.id} className="p-5">
+<div className="flex items-center justify-between mb-3">
+<div>
+<div className="text-[11px] font-mono text-stone-400">{b.beo.beoNo}</div>
+<div className="font-serif text-base text-stone-900">{b.eventType} — {cust?.name}</div>
+</div>
+<StatusBadge status={b.status} />
+</div>
+<div className="text-xs text-stone-500 mb-3">{fmtDate(b.eventDate)}</div>
+<div className="space-y-2">
+{active.map((s) => {
+const hall = HALLS.find((h) => h.id === s.hallId), sType = SESSION_TYPES.find((x) => x.id === s.sessionId);
+const kColors = { NOT_STARTED: “bg-stone-100 text-stone-500”, PREPARING: “bg-amber-50 text-amber-700”, READY: “bg-blue-50 text-blue-700”, COMPLETED: “bg-emerald-50 text-emerald-700” };
+return (
+<div key={s.id} className="flex items-center justify-between p-2.5 rounded-lg bg-stone-50">
+<div className="text-xs">
+<span className="font-medium text-stone-700">{sType?.name}</span> · {hall?.name} · {s.pax} pax
+</div>
+<select value={s.kitchenStatus} onChange={(e) => setKitchenStatus(b.id, s.id, e.target.value)} className={`text-[11px] font-medium rounded-full px-2 py-1 border-0 ${kColors[s.kitchenStatus]}`}>
+{[“NOT_STARTED”, “PREPARING”, “READY”, “COMPLETED”].map((k) => <option key={k} value={k}>{k.replace(”_”, “ “)}</option>)}
+</select>
+</div>
+);
+})}
+</div>
+<Btn variant=“outline” size=“sm” className=“mt-3 w-full” onClick={() => setSelected(b)}>View Full BEO</Btn>
+</Card>
+);
+})}
+</div>
+{withBeo.length === 0 && <EmptyState icon={UtensilsCrossed} title="No BEOs generated yet" sub="BEOs generate automatically when a booking reaches 100% payment." />}
+
+```
+  <Modal open={!!selected} onClose={() => setSelected(null)} title="Banquet Event Order" wide>
+    {selected && <BookingBEOTab booking={selected} ctx={ctx} />}
+  </Modal>
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// OPERATIONS
+// ============================================================================
+
+function OperationsView({ ctx }) {
+const today = todayISO();
+const upcoming7 = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(today, i)), [today]);
+const rows = [];
+ctx.bookings.forEach((b) => {
+b.bookingSessions.forEach((s) => {
+if (upcoming7.includes(s.date) && s.status !== “CANCELLED”) rows.push({ b, s });
+});
+});
+rows.sort((a, b) => a.s.date.localeCompare(b.s.date));
+
+return (
+<div>
+<SectionTitle eyebrow="Daily Ops" title="Operations Dashboard — Next 7 Days" />
+<div className="space-y-3">
+{rows.map(({ b, s }) => {
+const cust = ctx.customers.find((c) => c.id === b.customerId);
+const hall = HALLS.find((h) => h.id === s.hallId), sType = SESSION_TYPES.find((x) => x.id === s.sessionId);
+return (
+<Card key={s.id} className="p-4 flex items-center gap-5">
+<div className="w-20 text-center shrink-0">
+<div className="text-xs font-semibold text-amber-700">{fmtDateShort(s.date)}</div>
+<div className="text-[10px] text-stone-400">{sType?.startTime}</div>
+</div>
+<div className="w-px h-10 bg-stone-100" />
+<div className="flex-1 min-w-0">
+<div className="text-sm font-medium text-stone-900">{b.eventType} — {cust?.name}</div>
+<div className="text-xs text-stone-500">{hall?.name} · {sType?.name} · {s.pax} pax</div>
+</div>
+<div className="flex items-center gap-2 shrink-0">
+<div className="text-center px-2"><div className="text-[10px] text-stone-400">Menu</div><StatusBadge status={s.menu.length ? “CONFIRMED” : “PAYMENT_PENDING”} /></div>
+<div className="text-center px-2"><div className="text-[10px] text-stone-400">BEO</div><StatusBadge status={b.beo ? “CONFIRMED” : “PAYMENT_PENDING”} /></div>
+<div className="text-center px-2"><div className="text-[10px] text-stone-400">Kitchen</div><StatusBadge status={s.kitchenStatus === “COMPLETED” ? “COMPLETED” : s.kitchenStatus === “READY” ? “CONFIRMED” : “PAYMENT_PENDING”} /></div>
+<div className="text-center px-2"><div className="text-[10px] text-stone-400">Payment</div><StatusBadge status={b.status} /></div>
+</div>
+</Card>
+);
+})}
+{rows.length === 0 && <EmptyState icon={Speaker} title="No events in the next 7 days" />}
+</div>
+</div>
+);
+}
+
+// ============================================================================
+// PAYMENTS & BILLING
+// ============================================================================
+
+function PaymentsBillingView({ ctx }) {
+const [tab, setTab] = useState(“payments”);
+const allPayments = useMemo(() => {
+const rows = [];
+ctx.bookings.forEach((b) => b.payments.forEach((p) => rows.push({ …p, booking: b })));
+return rows.sort((a, b) => b.date.localeCompare(a.date));
+}, [ctx.bookings]);
+const invoices = ctx.bookings.filter((b) => b.invoice);
+
+return (
+<div>
+<SectionTitle eyebrow="Finance" title="Payments & Billing" />
+<div className="flex gap-1 mb-5 border-b border-stone-200">
+{[“payments”, “invoices”].map((t) => (
+<button key={t} onClick={() => setTab(t)} className={`px-4 py-2.5 text-sm font-medium capitalize border-b-2 -mb-px ${tab === t ? "border-amber-600 text-stone-900" : "border-transparent text-stone-400"}`}>{t}</button>
+))}
+</div>
+
+```
+  {tab === "payments" && (
+    <Card className="overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+            <th className="px-4 py-3 font-medium">Payment ID</th><th className="px-4 py-3 font-medium">Booking</th><th className="px-4 py-3 font-medium">Date</th><th className="px-4 py-3 font-medium">Method</th><th className="px-4 py-3 font-medium">Received By</th><th className="px-4 py-3 font-medium text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {allPayments.map((p) => {
+            const cust = ctx.customers.find((c) => c.id === p.booking.customerId);
+            return (
+              <tr key={p.id} className="border-b border-stone-50 hover:bg-stone-50/60 cursor-pointer" onClick={() => ctx.openBooking(p.booking.id)}>
+                <td className="px-4 py-3 font-mono text-xs text-stone-500">{p.id}</td>
+                <td className="px-4 py-3 text-stone-700">{cust?.name} <span className="text-stone-400 text-xs">({p.booking.id})</span></td>
+                <td className="px-4 py-3 text-stone-600">{fmtDate(p.date)}</td>
+                <td className="px-4 py-3 text-stone-600">{p.method.replace("_", " ")}</td>
+                <td className="px-4 py-3 text-stone-600">{p.receivedBy}</td>
+                <td className="px-4 py-3 text-right font-medium text-stone-900">{fmtMoney(p.amount)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  )}
+
+  {tab === "invoices" && (
+    <Card className="overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+            <th className="px-4 py-3 font-medium">Invoice No</th><th className="px-4 py-3 font-medium">Client</th><th className="px-4 py-3 font-medium">Date</th><th className="px-4 py-3 font-medium">Grand Total</th><th className="px-4 py-3 font-medium">Paid</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {invoices.map((b) => {
+            const cust = ctx.customers.find((c) => c.id === b.customerId);
+            return (
+              <tr key={b.invoice.id} className="border-b border-stone-50 hover:bg-stone-50/60">
+                <td className="px-4 py-3 font-mono text-xs text-stone-500">{b.invoice.invoiceNo}</td>
+                <td className="px-4 py-3 font-medium text-stone-800">{cust?.name}</td>
+                <td className="px-4 py-3 text-stone-600">{fmtDate(b.invoice.date)}</td>
+                <td className="px-4 py-3 font-medium">{fmtMoney(b.grandTotal)}</td>
+                <td className="px-4 py-3 text-stone-600">{fmtMoney(b.amountPaid)}</td>
+                <td className="px-4 py-3"><StatusBadge status={b.invoice.status === "PAID" ? "CONFIRMED" : "PART_PAID"} /></td>
+                <td className="px-4 py-3"><Btn variant="ghost" size="sm" onClick={() => ctx.openBooking(b.id)}><ArrowRight size={13} /></Btn></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {invoices.length === 0 && <EmptyState icon={Receipt} title="No invoices generated yet" />}
+    </Card>
+  )}
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// REPORTS
+// ============================================================================
+
+function ReportsView({ ctx }) {
+const { bookings } = ctx;
+const activeBookings = bookings.filter((b) => b.status !== “DRAFT” && b.status !== “CANCELLED”);
+
+const revenueByHall = useMemo(() => {
+const m = {};
+activeBookings.forEach((b) => b.bookingSessions.forEach((s) => { if (s.status !== “CANCELLED”) m[s.hallId] = (m[s.hallId] || 0) + s.amount; }));
+return HALLS.map((h) => ({ name: h.name, revenue: m[h.id] || 0 })).sort((a, b) => b.revenue - a.revenue);
+}, [activeBookings]);
+
+const revenueBySession = useMemo(() => {
+const m = {};
+activeBookings.forEach((b) => b.bookingSessions.forEach((s) => { if (s.status !== “CANCELLED”) m[s.sessionId] = (m[s.sessionId] || 0) + s.amount; }));
+return SESSION_TYPES.map((s) => ({ name: s.name, revenue: m[s.id] || 0 }));
+}, [activeBookings]);
+
+const revenueByEventType = useMemo(() => {
+const m = {};
+activeBookings.forEach((b) => { m[b.eventType] = (m[b.eventType] || 0) + b.grandTotal; });
+return Object.entries(m).map(([k, v]) => ({ name: k, revenue: v })).sort((a, b) => b.revenue - a.revenue);
+}, [activeBookings]);
+
+const totalRevenue = activeBookings.reduce((s, b) => s + b.grandTotal, 0);
+const totalCollected = activeBookings.reduce((s, b) => s + b.amountPaid, 0);
+const totalOutstanding = activeBookings.reduce((s, b) => s + b.balanceDue, 0);
+const cancelledValue = bookings.filter((b) => b.status === “CANCELLED”).reduce((s, b) => s + b.grandTotal, 0);
+
+const Bar = ({ rows, maxKey = “revenue” }) => {
+const max = Math.max(…rows.map((r) => r[maxKey]), 1);
+return (
+<div className="space-y-2.5">
+{rows.map((r) => (
+<div key={r.name}>
+<div className="flex justify-between text-xs mb-1"><span className="text-stone-600 font-medium">{r.name}</span><span className="text-stone-400">{fmtMoney(r[maxKey])}</span></div>
+<div className="h-1.5 bg-stone-100 rounded-full overflow-hidden"><div className=“h-full bg-amber-500 rounded-full” style={{ width: `${(r[maxKey] / max) * 100}%` }} /></div>
+</div>
+))}
+</div>
+);
+};
+
+return (
+<div>
+<SectionTitle eyebrow=“Analytics” title=“Reports” action={<div className="flex gap-2"><Btn variant="outline" size="sm"><Download size={13} /> Excel</Btn><Btn variant="outline" size="sm"><Download size={13} /> PDF</Btn></div>} />
+
+```
+  <div className="grid grid-cols-4 gap-4 mb-6">
+    {[["Total Booked Revenue", totalRevenue, "emerald"], ["Collected", totalCollected, "blue"], ["Outstanding", totalOutstanding, "rose"], ["Cancelled Value", cancelledValue, "stone"]].map(([label, val, tone]) => (
+      <Card key={label} className="p-4">
+        <div className="text-xs text-stone-500 mb-1">{label}</div>
+        <div className={`text-xl font-serif font-semibold ${tone === "emerald" ? "text-emerald-700" : tone === "blue" ? "text-blue-700" : tone === "rose" ? "text-rose-600" : "text-stone-600"}`}>{fmtMoney(val)}</div>
+      </Card>
+    ))}
+  </div>
+
+  <div className="grid grid-cols-3 gap-5 mb-5">
+    <Card className="p-5"><h3 className="font-serif text-base text-stone-900 mb-4">Revenue by Hall</h3><Bar rows={revenueByHall} /></Card>
+    <Card className="p-5"><h3 className="font-serif text-base text-stone-900 mb-4">Revenue by Session</h3><Bar rows={revenueBySession} /></Card>
+    <Card className="p-5"><h3 className="font-serif text-base text-stone-900 mb-4">Revenue by Event Type</h3><Bar rows={revenueByEventType} /></Card>
+  </div>
+
+  <Card className="p-5">
+    <h3 className="font-serif text-base text-stone-900 mb-4">Booking Register</h3>
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-[11px] uppercase tracking-wide text-stone-400 border-b border-stone-100">
+          <th className="pb-2 font-medium">Booking</th><th className="pb-2 font-medium">Client</th><th className="pb-2 font-medium">Date</th><th className="pb-2 font-medium">Pax</th><th className="pb-2 font-medium text-right">Grand Total</th><th className="pb-2 font-medium text-right">Paid</th><th className="pb-2 font-medium">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {bookings.map((b) => {
+          const cust = ctx.customers.find((c) => c.id === b.customerId);
+          const pax = b.bookingSessions.filter((s) => s.status !== "CANCELLED").reduce((s, x) => s + x.pax, 0);
+          return (
+            <tr key={b.id} className="border-b border-stone-50">
+              <td className="py-2 font-mono text-xs text-stone-500">{b.id}</td>
+              <td className="py-2 text-stone-700">{cust?.name}</td>
+              <td className="py-2 text-stone-600">{fmtDate(b.eventDate)}</td>
+              <td className="py-2 text-stone-600">{pax}</td>
+              <td className="py-2 text-right font-medium">{fmtMoney(b.grandTotal)}</td>
+              <td className="py-2 text-right text-stone-600">{fmtMoney(b.amountPaid)}</td>
+              <td className="py-2"><StatusBadge status={b.status} /></td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </Card>
+</div>
+```
+
+);
+}
+
+// ============================================================================
+// SETTINGS
+// ============================================================================
+
+function SettingsView({ ctx }) {
+const [hotel, setHotel] = useState(ctx.hotelConfig);
+const [tab, setTab] = useState(“hotel”);
+const set = (k, v) => setHotel((h) => ({ …h, [k]: v }));
+const fileInputRef = useRef(null);
+const [confirmReset, setConfirmReset] = useState(false);
+const [importMsg, setImportMsg] = useState(null);
+
+const saveHotel = () => {
+ctx.setHotelConfig(hotel);
+ctx.showToast(“Hotel settings saved to this device”);
+};
+
+const handleFileChosen = async (e) => {
+const file = e.target.files?.[0];
+if (!file) return;
+const ok = await ctx.doImportBackup(file);
+setImportMsg(ok ? { tone: “success”, text: “Backup restored successfully.” } : { tone: “error”, text: “That file doesn’t look like a valid Banquet Pro backup.” });
+if (ok) ctx.showToast(“Backup restored”);
+e.target.value = “”;
+};
+
+return (
+<div>
+<SectionTitle eyebrow="Configuration" title="Settings" />
+<div className="flex gap-1 mb-5 border-b border-stone-200">
+{[“hotel”, “sessions”, “roles”, “numbering”, “data & storage”].map((t) => (
+<button key={t} onClick={() => setTab(t)} className={`px-4 py-2.5 text-sm font-medium capitalize border-b-2 -mb-px ${tab === t ? "border-amber-600 text-stone-900" : "border-transparent text-stone-400"}`}>{t}</button>
+))}
+</div>
+
+```
+  {tab === "hotel" && (
+    <Card className="p-6 max-w-2xl">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Hotel Name"><input className={inputCls} value={hotel.name} onChange={(e) => set("name", e.target.value)} /></Field>
+        <Field label="Phone"><input className={inputCls} value={hotel.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
+        <Field label="Email"><input className={inputCls} value={hotel.email} onChange={(e) => set("email", e.target.value)} /></Field>
+        <Field label="Website"><input className={inputCls} value={hotel.website} onChange={(e) => set("website", e.target.value)} /></Field>
+        <Field label="GSTIN"><input className={inputCls} value={hotel.gstin} onChange={(e) => set("gstin", e.target.value)} /></Field>
+        <Field label="PAN"><input className={inputCls} value={hotel.pan} onChange={(e) => set("pan", e.target.value)} /></Field>
+        <Field label="Currency"><input className={inputCls} value={hotel.currency} onChange={(e) => set("currency", e.target.value)} /></Field>
+        <Field label="Time Zone"><input className={inputCls} value={hotel.timezone} onChange={(e) => set("timezone", e.target.value)} /></Field>
+        <Field label="Financial Year"><input className={inputCls} value={hotel.financialYear} onChange={(e) => set("financialYear", e.target.value)} /></Field>
+        <Field label="Hold Duration (hours)"><input type="number" className={inputCls} value={hotel.holdDurationHours} onChange={(e) => set("holdDurationHours", e.target.value)} /></Field>
+        <Field label="Default Service Charge %"><input type="number" className={inputCls} value={hotel.serviceChargePct} onChange={(e) => set("serviceChargePct", e.target.value)} /></Field>
+        <Field label="Default GST %"><input type="number" className={inputCls} value={hotel.gstPct} onChange={(e) => set("gstPct", e.target.value)} /></Field>
+      </div>
+      <Field label="Address" hint="Used on quotations, BEOs and invoices">
+        <textarea className={inputCls} rows={2} value={hotel.address} onChange={(e) => set("address", e.target.value)} />
+      </Field>
+      <div className="flex justify-end mt-4">
+        <Btn variant="gold" onClick={saveHotel}>Save Changes</Btn>
+      </div>
+    </Card>
+  )}
+
+  {tab === "sessions" && (
+    <Card className="overflow-hidden max-w-3xl">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+            <th className="px-4 py-3 font-medium">Session</th><th className="px-4 py-3 font-medium">Timing</th><th className="px-4 py-3 font-medium">Default Rate</th><th className="px-4 py-3 font-medium">Pax Range</th><th className="px-4 py-3 font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SESSION_TYPES.map((s) => (
+            <tr key={s.id} className="border-b border-stone-50">
+              <td className="px-4 py-3 font-medium text-stone-800">{s.name}</td>
+              <td className="px-4 py-3 text-stone-600">{s.startTime}–{s.endTime}</td>
+              <td className="px-4 py-3 text-stone-600">{fmtMoney(s.defaultRate)}/pax</td>
+              <td className="px-4 py-3 text-stone-600">{s.minPax}–{s.maxPax}</td>
+              <td className="px-4 py-3">{s.active ? <span className="text-emerald-600 text-xs font-medium">Active</span> : <span className="text-stone-400 text-xs">Inactive</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  )}
+
+  {tab === "roles" && (
+    <Card className="overflow-hidden max-w-3xl">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-stone-100 bg-stone-50/60 text-left text-[11px] uppercase tracking-wide text-stone-400">
+            <th className="px-4 py-3 font-medium">Role</th><th className="px-4 py-3 font-medium">Key Permissions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ROLES.map((r) => (
+            <tr key={r} className="border-b border-stone-50">
+              <td className="px-4 py-3 font-medium text-stone-800">{r.replace(/_/g, " ")}</td>
+              <td className="px-4 py-3 text-stone-500 text-xs">{Object.keys(PERMISSIONS[r] || {}).join(", ") || "View only"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  )}
+
+  {tab === "numbering" && (
+    <Card className="p-6 max-w-xl grid grid-cols-2 gap-4">
+      <Field label="Invoice Prefix"><input className={inputCls} value={hotel.invoicePrefix} onChange={(e) => set("invoicePrefix", e.target.value)} /></Field>
+      <Field label="Quotation Prefix"><input className={inputCls} value={hotel.quotationPrefix} onChange={(e) => set("quotationPrefix", e.target.value)} /></Field>
+      <Field label="Booking ID Prefix"><input className={inputCls} value={hotel.bookingPrefix} onChange={(e) => set("bookingPrefix", e.target.value)} /></Field>
+      <Field label="BEO Prefix"><input className={inputCls} value={hotel.beoPrefix} onChange={(e) => set("beoPrefix", e.target.value)} /></Field>
+      <div className="col-span-2 flex justify-end mt-2">
+        <Btn variant="gold" onClick={saveHotel}>Save Changes</Btn>
+      </div>
+    </Card>
+  )}
+
+  {tab === "data & storage" && (
+    <div className="max-w-2xl space-y-5">
+      <Card className="p-5">
+        <div className="flex items-center gap-2 mb-1.5">
+          <HardDrive size={16} className={ctx.storageOk ? "text-emerald-600" : "text-rose-600"} />
+          <h3 className="font-serif text-base text-stone-900">Where your data lives</h3>
+        </div>
+        <p className="text-sm text-stone-600 leading-relaxed">
+          Banquet Pro stores everything — bookings, enquiries, customers, payments, the audit log —
+          in this browser's local storage, on this device only. Nothing is sent to a server.
+          That means it's private and works offline, but it also means:
+        </p>
+        <ul className="text-sm text-stone-600 mt-2.5 space-y-1.5 list-disc pl-5">
+          <li>Data does <b>not</b> sync to another computer, phone, or browser</li>
+          <li>Clearing your browser's site data / cache will erase it</li>
+          <li>Private/incognito windows usually don't persist storage after closing</li>
+        </ul>
+        <div className="mt-3 text-xs text-stone-400">
+          {ctx.storageOk
+            ? ctx.lastSavedAt ? `Last saved locally at ${ctx.lastSavedAt.toLocaleTimeString()}` : "Saving..."
+            : "Local storage is unavailable in this browser/window right now — changes will not be saved."}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <h3 className="font-serif text-base text-stone-900 mb-3">Backup & Restore</h3>
+        <p className="text-sm text-stone-600 mb-4">Export a backup file regularly, especially before clearing browser data or switching machines. Importing a backup replaces everything currently in the app.</p>
+        <div className="flex gap-2">
+          <Btn variant="outline" onClick={ctx.doExportBackup}><Download size={14} /> Export Backup (.json)</Btn>
+          <Btn variant="outline" onClick={() => fileInputRef.current?.click()}><Upload size={14} /> Import Backup</Btn>
+          <input ref={fileInputRef} type="file" accept="application/json" className="hidden" onChange={handleFileChosen} />
+        </div>
+        {importMsg && (
+          <div className={`mt-3 text-xs font-medium ${importMsg.tone === "success" ? "text-emerald-600" : "text-rose-600"}`}>{importMsg.text}</div>
+        )}
+      </Card>
+
+      <Card className="p-5 border-rose-200">
+        <h3 className="font-serif text-base text-stone-900 mb-1.5">Reset to Demo Data</h3>
+        <p className="text-sm text-stone-600 mb-4">Permanently erases everything stored on this device and restores the original sample bookings. This cannot be undone — export a backup first if you want to keep your data.</p>
+        {!confirmReset ? (
+          <Btn variant="danger" onClick={() => setConfirmReset(true)}><RotateCcw size={14} /> Reset to Demo Data</Btn>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-rose-600 font-medium">Are you sure? This can't be undone.</span>
+            <Btn variant="danger" size="sm" onClick={() => { ctx.resetToDemoData(); setConfirmReset(false); ctx.showToast("Reset to demo data"); }}>Yes, erase & reset</Btn>
+            <Btn variant="outline" size="sm" onClick={() => setConfirmReset(false)}>Cancel</Btn>
+          </div>
+        )}
+      </Card>
+    </div>
+  )}
+</div>
+```
+
+);
+}
+
+function SessionDetailModal({ detail, onClose, ctx, onNewBooking }) {
+if (!detail) return null;
+const { bookings } = ctx;
+const hall = HALLS.find((h) => h.id === detail.hallId);
+const sType = SESSION_TYPES.find((s) => s.id === detail.sessionId);
+const st = getSessionStatus(bookings, detail.hallId, detail.sessionId, detail.date);
+
+return (
+<Modal open={!!detail} onClose={onClose} title={`${hall?.name} — ${sType?.name}`}>
+<div className="space-y-4">
+<div className="flex items-center justify-between text-sm">
+<div className="text-stone-500">{fmtDate(detail.date)} · {sType?.startTime}–{sType?.endTime}</div>
+<StatusBadge status={st.status} size="md" />
+</div>
+
+```
+    {st.status === "AVAILABLE" ? (
+      <div className="text-center py-6">
+        <div className="text-sm text-stone-500 mb-4">This session is open for booking.</div>
+        <Btn variant="gold" onClick={() => { onClose(); onNewBooking(); }}><Plus size={15} /> Create Booking</Btn>
+      </div>
+    ) : (
+      <div className="space-y-3 text-sm">
+        {(() => {
+          const b = st.booking, bs = st.bookingSession, cust = ctx.customers.find((c) => c.id === b.customerId);
+          return (
+            <>
+              <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-stone-50">
+                <div><div className="text-[10px] uppercase text-stone-400">Booking ID</div><div className="font-medium">{b.id}</div></div>
+                <div><div className="text-[10px] uppercase text-stone-400">Client</div><div className="font-medium">{cust?.name}</div></div>
+                <div><div className="text-[10px] uppercase text-stone-400">Event</div><div className="font-medium">{b.eventType}</div></div>
+                <div><div className="text-[10px] uppercase text-stone-400">Pax</div><div className="font-medium">{bs.pax}</div></div>
+                <div><div className="text-[10px] uppercase text-stone-400">Rate</div><div className="font-medium">{fmtMoney(bs.rate)}/pax</div></div>
+                <div><div className="text-[10px] uppercase text-stone-400">Session Amount</div><div className="font-medium">{fmtMoney(bs.amount)}</div></div>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-stone-500">
+                <span>Payment: <b className="text-stone-700">{paymentPct(b)}%</b></span>
+                <span>Menu: <b className="text-stone-700">{bs.menu.length ? `${bs.menu.length} items` : "Not set"}</b></span>
+                <span>BEO: <b className="text-stone-700">{b.beo ? "Generated" : "Pending"}</b></span>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Btn variant="outline" size="sm" onClick={() => { onClose(); ctx.openBooking(b.id); }}>View Full Booking</Btn>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+    )}
+  </div>
+</Modal>
+```
+
+);
+}
+
+// ––––––––––––––––––––––––––––––––––––––
+// Mount
+// ––––––––––––––––––––––––––––––––––––––
+const root = ReactDOM.createRoot(document.getElementById(“root”));
+root.render(<App />);
+</script>
+
+</body>
+</html>
